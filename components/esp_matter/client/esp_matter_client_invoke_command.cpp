@@ -93,7 +93,7 @@ public:
         chip::app::CommandPathParams path(mTarget.group_id, request.cluster_id, request.command_id,
                                           chip::app::CommandPathFlags::kGroupIdValid);
         chip::Transport::OutgoingGroupSession group_session(mTarget.group_id, mTarget.fabric_index);
-        CommandSender sender(nullptr, exchange_manager);
+        CommandSender sender(nullptr, exchange_manager, std::nullopt);
         CommandSender::AddRequestDataParameters parameters;
         ReturnErrorOnFailure(sender.AddRequestData(path, fields, parameters));
 #ifdef CONFIG_ESP_MATTER_CLIENT_LOCAL_CONTROL_ENABLE
@@ -138,7 +138,7 @@ public:
     CHIP_ERROR Send(chip::Messaging::ExchangeManager &exchange_manager, const chip::SessionHandle &session) override
     {
         mSender = chip::Platform::MakeUnique<CommandSender>(static_cast<CommandSender::ExtendableCallback *>(this),
-                                                            &exchange_manager,
+                                                            &exchange_manager, std::nullopt,
                                                             mRequest.options.timed_timeout_ms.HasValue());
         VerifyOrReturnError(mSender != nullptr, CHIP_ERROR_NO_MEMORY);
         chip::app::CommandPathParams path(mRequest.endpoint_id, mRequest.cluster_id, mRequest.command_id,

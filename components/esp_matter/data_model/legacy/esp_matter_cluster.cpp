@@ -1327,8 +1327,8 @@ cluster_t *create(endpoint_t *endpoint, config_t *config, uint8_t flags)
         /* Attributes not managed internally */
         global::attribute::create_cluster_revision(cluster, cluster_revision);
 
-        attribute::create_mode(cluster, config->mode);
-        attribute::create_system_state(cluster, config->system_state);
+        attribute::create_mode(cluster, config->humidistat_mode);
+        attribute::create_system_state(cluster, config->humidistat_system_state);
         attribute::create_supported_modes(cluster, NULL, 0, 0);
 
         /* Features */
@@ -1460,6 +1460,9 @@ cluster_t *create(endpoint_t *endpoint, config_t *config, uint8_t flags)
             command::create_atomic_request(cluster);
             command::create_atomic_response(cluster);
         }
+
+        cluster::set_init_and_shutdown_callbacks(cluster, ESPMatterThermostatClusterServerInitCallback,
+                                                 ESPMatterThermostatClusterServerShutdownCallback);
     }
 
     if (flags & CLUSTER_FLAG_CLIENT) {
@@ -1645,6 +1648,58 @@ cluster_t *create(endpoint_t *endpoint, config_t *config, uint8_t flags, uint32_
             if (has(feature::critical_level::get_id())) {
                 feature::critical_level::add(cluster);
             }
+        }
+
+        // Register the upstream code-driven ConcentrationMeasurementCluster for this variant. One
+        // cluster class serves every concentration cluster; the per-variant callback forwards its
+        // cluster id to the esp-matter data model provider integration.
+        switch (cluster_id) {
+        case CarbonMonoxideConcentrationMeasurement::Id:
+            cluster::set_init_and_shutdown_callbacks(cluster,
+                                                     ESPMatterCarbonMonoxideConcentrationMeasurementClusterServerInitCallback, ESPMatterCarbonMonoxideConcentrationMeasurementClusterServerShutdownCallback);
+            break;
+        case CarbonDioxideConcentrationMeasurement::Id:
+            cluster::set_init_and_shutdown_callbacks(cluster,
+                                                     ESPMatterCarbonDioxideConcentrationMeasurementClusterServerInitCallback, ESPMatterCarbonDioxideConcentrationMeasurementClusterServerShutdownCallback);
+            break;
+        case NitrogenDioxideConcentrationMeasurement::Id:
+            cluster::set_init_and_shutdown_callbacks(cluster,
+                                                     ESPMatterNitrogenDioxideConcentrationMeasurementClusterServerInitCallback, ESPMatterNitrogenDioxideConcentrationMeasurementClusterServerShutdownCallback);
+            break;
+        case OzoneConcentrationMeasurement::Id:
+            cluster::set_init_and_shutdown_callbacks(cluster,
+                                                     ESPMatterOzoneConcentrationMeasurementClusterServerInitCallback, ESPMatterOzoneConcentrationMeasurementClusterServerShutdownCallback);
+            break;
+        case Pm25ConcentrationMeasurement::Id:
+            cluster::set_init_and_shutdown_callbacks(cluster,
+                                                     ESPMatterPm25ConcentrationMeasurementClusterServerInitCallback, ESPMatterPm25ConcentrationMeasurementClusterServerShutdownCallback);
+            break;
+        case FormaldehydeConcentrationMeasurement::Id:
+            cluster::set_init_and_shutdown_callbacks(cluster,
+                                                     ESPMatterFormaldehydeConcentrationMeasurementClusterServerInitCallback, ESPMatterFormaldehydeConcentrationMeasurementClusterServerShutdownCallback);
+            break;
+        case Pm1ConcentrationMeasurement::Id:
+            cluster::set_init_and_shutdown_callbacks(cluster,
+                                                     ESPMatterPm1ConcentrationMeasurementClusterServerInitCallback, ESPMatterPm1ConcentrationMeasurementClusterServerShutdownCallback);
+            break;
+        case Pm10ConcentrationMeasurement::Id:
+            cluster::set_init_and_shutdown_callbacks(cluster,
+                                                     ESPMatterPm10ConcentrationMeasurementClusterServerInitCallback, ESPMatterPm10ConcentrationMeasurementClusterServerShutdownCallback);
+            break;
+        case TotalVolatileOrganicCompoundsConcentrationMeasurement::Id:
+            cluster::set_init_and_shutdown_callbacks(cluster,
+                                                     ESPMatterTotalVolatileOrganicCompoundsConcentrationMeasurementClusterServerInitCallback, ESPMatterTotalVolatileOrganicCompoundsConcentrationMeasurementClusterServerShutdownCallback);
+            break;
+        case RadonConcentrationMeasurement::Id:
+            cluster::set_init_and_shutdown_callbacks(cluster,
+                                                     ESPMatterRadonConcentrationMeasurementClusterServerInitCallback, ESPMatterRadonConcentrationMeasurementClusterServerShutdownCallback);
+            break;
+        case SmokeConcentrationMeasurement::Id:
+            cluster::set_init_and_shutdown_callbacks(cluster,
+                                                     ESPMatterSmokeConcentrationMeasurementClusterServerInitCallback, ESPMatterSmokeConcentrationMeasurementClusterServerShutdownCallback);
+            break;
+        default:
+            break;
         }
     }
 

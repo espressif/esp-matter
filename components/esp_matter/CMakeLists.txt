@@ -33,8 +33,7 @@ list(APPEND INCLUDE_DIRS_LIST   "${MATTER_SDK_PATH}/third_party/pigweed/repo/pw_
                                 "${MATTER_SDK_PATH}/third_party/pigweed/repo/pw_toolchain/public"
                                 "${MATTER_SDK_PATH}/third_party/pigweed/repo/pw_polyfill/public")
 
-# data_model/compat carries stand-ins for headers upstream generates per app from ZAP.
-set(PRIV_INCLUDE_DIRS_LIST "data_model/compat" "client/private")
+set(PRIV_INCLUDE_DIRS_LIST "client/private")
 
 if (NOT CONFIG_ESP_MATTER_ENABLE_MATTER_SERVER)
     list(APPEND EXCLUDE_SRCS_LIST "esp_matter_identify.cpp"
@@ -77,7 +76,8 @@ if (CONFIG_ESP_MATTER_ENABLE_MATTER_SERVER)
             get_filename_component(CLUSTER_NAME "${CLUSTER_DIR}" NAME)
             if (CLUSTER_NAME IN_LIST CHIP_LIB_CLUSTER_DIRS)
                 # libCHIP.a leaves out the app-side files CHIP lists in app_config_dependent_sources.cmake.
-                # Compile those, except Codegen* (esp_matter has its own integration) and codegen/
+                # Compile those, except Codegen*/AttributeAccessorShim (esp_matter has its own
+                # integration; the shim only resolves codegen-registered clusters) and codegen/
                 # (added as SRC_DIRS below).
                 set(APP_CFG_FILE "${CLUSTER_DIR}/app_config_dependent_sources.cmake")
                 if (EXISTS "${APP_CFG_FILE}")
@@ -85,7 +85,14 @@ if (CONFIG_ESP_MATTER_ENABLE_MATTER_SERVER)
                     file(STRINGS "${APP_CFG_FILE}" APP_CFG_SRCS REGEX "\"\\$\\{CLUSTER_DIR\\}/[^\"]+\\.(c|cpp)\"")
                     foreach(APP_CFG_SRC ${APP_CFG_SRCS})
                         string(REGEX REPLACE ".*\"\\$\\{CLUSTER_DIR\\}/([^\"]+)\".*" "\\1" APP_CFG_SRC "${APP_CFG_SRC}")
-                        if (NOT APP_CFG_SRC MATCHES "^(Codegen|codegen/)")
+                        # Exception: door-lock-server's CodegenIntegration carries the complete ember
+                        # DoorLockServer (users, credentials, schedules) that esp_matter's legacy
+                        # door_lock integration calls into, so keep it (mirrors the exception below).
+                        if (CLUSTER_DIR MATCHES "door-lock-server")
+                            if (NOT APP_CFG_SRC MATCHES "^codegen/")
+                                list(APPEND CHIP_APP_SRCS "${CLUSTER_DIR}/${APP_CFG_SRC}")
+                            endif()
+                        elseif (NOT APP_CFG_SRC MATCHES "^(Codegen|codegen/|AttributeAccessorShim)")
                             list(APPEND CHIP_APP_SRCS "${CLUSTER_DIR}/${APP_CFG_SRC}")
                         endif()
                     endforeach()
@@ -97,9 +104,17 @@ if (CONFIG_ESP_MATTER_ENABLE_MATTER_SERVER)
             if (C_CPP_FILES)
                 list(APPEND SRC_DIRS_LIST "${CLUSTER_DIR}")
             endif()
-            file(GLOB_RECURSE CODEGEN_FILES "${CLUSTER_DIR}/Codegen*.cpp")
-            if (CODEGEN_FILES)
-                list(APPEND EXCLUDE_SRCS_LIST ${CODEGEN_FILES})
+            # CodegenIntegration* targets the upstream CodegenDataModelProvider; esp-matter uses its
+            # own provider integrations. AttributeAccessorShim only resolves clusters registered
+            # through that codegen path, so it can never find an esp-matter-registered cluster.
+            # Exception: door-lock-server's CodegenIntegration carries the complete ember
+            # DoorLockServer (users, credentials, schedules) and its command entry points, running
+            # over the ember-compat shims, so keep compiling it.
+            if (NOT CLUSTER_DIR MATCHES "door-lock-server")
+                file(GLOB_RECURSE CODEGEN_FILES "${CLUSTER_DIR}/Codegen*.cpp" "${CLUSTER_DIR}/AttributeAccessorShim.cpp")
+                if (CODEGEN_FILES)
+                    list(APPEND EXCLUDE_SRCS_LIST ${CODEGEN_FILES})
+                endif()
             endif()
         endforeach()
 

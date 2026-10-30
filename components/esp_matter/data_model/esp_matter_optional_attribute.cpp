@@ -252,6 +252,40 @@ esp_err_t create_optional_attributes(cluster_t *cluster)
 }
 } /* humidistat */
 
+namespace smoke_co_alarm {
+esp_err_t create_optional_attributes(cluster_t *cluster)
+{
+    ESP_RETURN_ON_FALSE(cluster, ESP_ERR_INVALID_ARG, TAG, "Cluster cannot be NULL");
+
+    ESP_RETURN_ON_FALSE(smoke_co_alarm::attribute::create_device_muted(cluster, 0), ESP_ERR_NO_MEM, TAG, "Failed to create device_muted");
+    ESP_RETURN_ON_FALSE(smoke_co_alarm::attribute::create_interconnect_smoke_alarm(cluster, 0), ESP_ERR_NO_MEM, TAG, "Failed to create interconnect_smoke_alarm");
+    ESP_RETURN_ON_FALSE(smoke_co_alarm::attribute::create_interconnect_co_alarm(cluster, 0), ESP_ERR_NO_MEM, TAG, "Failed to create interconnect_co_alarm");
+    ESP_RETURN_ON_FALSE(smoke_co_alarm::attribute::create_expiry_date(cluster, 0), ESP_ERR_NO_MEM, TAG, "Failed to create expiry_date");
+
+    return ESP_OK;
+}
+} /* smoke_co_alarm */
+
+namespace thermostat {
+esp_err_t create_optional_attributes(cluster_t *cluster)
+{
+    ESP_RETURN_ON_FALSE(cluster, ESP_ERR_INVALID_ARG, TAG, "Cluster cannot be NULL");
+
+    // Only the attributes the upstream code-driven ThermostatCluster serves unconditionally.
+    // AC* and EmergencyHeatDelta are not implemented by that cluster; the SetpointChange*
+    // group is implemented but gated behind its OptionalAttributeSet (enable via the
+    // thermostat integration, not here).
+    ESP_RETURN_ON_FALSE(thermostat::attribute::create_outdoor_temperature(cluster, nullable<int16_t>()), ESP_ERR_NO_MEM, TAG, "Failed to create outdoor_temperature");
+    ESP_RETURN_ON_FALSE(thermostat::attribute::create_remote_sensing(cluster, 0), ESP_ERR_NO_MEM, TAG, "Failed to create remote_sensing");
+    ESP_RETURN_ON_FALSE(thermostat::attribute::create_temperature_setpoint_hold(cluster, 0), ESP_ERR_NO_MEM, TAG, "Failed to create temperature_setpoint_hold");
+    ESP_RETURN_ON_FALSE(thermostat::attribute::create_temperature_setpoint_hold_duration(cluster, nullable<uint16_t>()), ESP_ERR_NO_MEM, TAG, "Failed to create temperature_setpoint_hold_duration");
+    ESP_RETURN_ON_FALSE(thermostat::attribute::create_thermostat_running_state(cluster, 0), ESP_ERR_NO_MEM, TAG, "Failed to create thermostat_running_state");
+    ESP_RETURN_ON_FALSE(thermostat::attribute::create_setpoint_hold_expiry_timestamp(cluster, nullable<uint32_t>()), ESP_ERR_NO_MEM, TAG, "Failed to create setpoint_hold_expiry_timestamp");
+
+    return ESP_OK;
+}
+} /* thermostat */
+
 } /* cluster */
 } /* esp_matter */
 #endif /* CONFIG_ESP_MATTER_ENABLE_OPTIONAL_ATTRIBUTES */

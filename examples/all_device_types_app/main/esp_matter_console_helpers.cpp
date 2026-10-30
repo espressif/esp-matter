@@ -872,8 +872,8 @@ int create(uint8_t device_type_index)
                                    cluster::humidistat::feature::cold_mist::get_id() |
                                    cluster::humidistat::feature::cond_pump::get_id();
         // The spec gives no default for Mode and SystemState; start in Auto and Idle, as the device is off at boot.
-        humidistat.mode = chip::to_underlying(chip::app::Clusters::Humidistat::ModeEnum::kAuto);
-        humidistat.system_state = chip::to_underlying(chip::app::Clusters::Humidistat::SystemStateEnum::kIdle);
+        humidistat.mode = chip::to_underlying(chip::app::Clusters::Humidistat::HumidistatModeEnum::kAuto);
+        humidistat.system_state = chip::to_underlying(chip::app::Clusters::Humidistat::HumidistatSystemStateEnum::kIdle);
         humidistat.features.humidifier.mist_type = chip::to_underlying(chip::app::Clusters::Humidistat::MistTypeBitmap::kMistCold);
         humidistat.features.sensor.min_setpoint = 10;
         humidistat.features.sensor.max_setpoint = 90;

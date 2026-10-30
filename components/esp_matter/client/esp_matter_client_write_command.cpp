@@ -119,7 +119,7 @@ public:
         auto *engine = chip::app::InteractionModelEngine::GetInstance();
         auto *exchange_manager = engine == nullptr ? nullptr : engine->GetExchangeManager();
         VerifyOrReturnError(exchange_manager != nullptr, CHIP_ERROR_INCORRECT_STATE);
-        mClient = chip::Platform::MakeUnique<WriteClient>(exchange_manager, &mChunkedCallback,
+        mClient = chip::Platform::MakeUnique<WriteClient>(exchange_manager, &mChunkedCallback, std::nullopt,
                                                           mOptions.timed_timeout_ms, mTarget.type == target_type_t::group);
         VerifyOrReturnError(mClient != nullptr, CHIP_ERROR_NO_MEMORY);
         ReturnErrorOnFailure(PrepareRemoteWrite(*mClient, request.attributes, mTarget.type == target_type_t::group));

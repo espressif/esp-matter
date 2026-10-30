@@ -234,6 +234,18 @@ extern "C" void app_main()
     cluster::humidistat::create(root_endpoint, &humidistat_config, CLUSTER_FLAG_SERVER);
     cluster::humidistat::create_optional_attributes(cluster::get(root_endpoint, Humidistat::Id));
 
+    // 15. Smoke CO Alarm (needs at least one of the Smoke/CO Alarm features)
+    cluster::smoke_co_alarm::config_t smoke_config;
+    smoke_config.feature_flags = cluster::smoke_co_alarm::feature::smoke_alarm::get_id();
+    cluster::smoke_co_alarm::create(root_endpoint, &smoke_config, CLUSTER_FLAG_SERVER);
+    cluster::smoke_co_alarm::create_optional_attributes(cluster::get(root_endpoint, SmokeCoAlarm::Id));
+
+    // 16. Thermostat (needs at least one of the Heat/Cool features)
+    cluster::thermostat::config_t thermostat_config;
+    thermostat_config.feature_flags = cluster::thermostat::feature::heating::get_id();
+    cluster::thermostat::create(root_endpoint, &thermostat_config, CLUSTER_FLAG_SERVER);
+    cluster::thermostat::create_optional_attributes(cluster::get(root_endpoint, Thermostat::Id));
+
     /* Matter start */
     err = esp_matter::start(app_event_cb);
     ABORT_APP_ON_FAILURE(err == ESP_OK, ESP_LOGE(TAG, "Failed to start Matter, err:%d", err));

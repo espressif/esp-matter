@@ -213,6 +213,26 @@ class TestInternallyManagedSkip(unittest.TestCase):
             )  # thermostat, unknown_attr
         )
 
+    def test_skip_door_lock_cluster_except_aliro(self):
+        # Door Lock stays on ember, so its core attributes skip the internally managed flag.
+        self.assertTrue(
+            should_skip_internally_managed_flag("0x0101", "0x0000")  # lock_state
+        )
+        self.assertTrue(
+            should_skip_internally_managed_flag("0x0101", "0x0023")  # auto_relock_time
+        )
+        # The Aliro attributes stay internally managed, matching the legacy data model.
+        self.assertFalse(
+            should_skip_internally_managed_flag(
+                "0x0101", "0x0080"
+            )  # aliro_reader_verification_key
+        )
+        self.assertFalse(
+            should_skip_internally_managed_flag(
+                "0x0101", "0x0088"
+            )  # number_of_aliro_endpoint_keys_supported
+        )
+
 
 if __name__ == "__main__":
     unittest.main()

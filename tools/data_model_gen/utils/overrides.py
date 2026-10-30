@@ -161,6 +161,29 @@ SKIP_INTERNALLY_MANAGED_ATTRIBUTE_FLAG: Dict[int, FrozenSet[int]] = {
 }
 
 
+# ── Skip internally managed flag for a whole cluster, with per-attribute exceptions ─────────
+# cluster_id -> attribute_ids that stay internally managed despite the cluster-wide skip.
+# Door Lock keeps the ember DoorLockServer because the code-driven cluster does not yet cover user
+# and credential management, so its attributes stay writable through esp_matter::attribute::update()
+# -- EXCEPT the Aliro attributes, which the Aliro feature owns and the legacy data model keeps
+# internally managed. Keeping them internal here matches the legacy data model.
+SKIP_INTERNALLY_MANAGED_CLUSTER: Dict[int, FrozenSet[int]] = {
+    0x0101: frozenset(  # door_lock -> keep the Aliro attributes internally managed
+        [
+            0x0080,  # aliro_reader_verification_key
+            0x0081,  # aliro_reader_group_identifier
+            0x0082,  # aliro_reader_group_sub_identifier
+            0x0083,  # aliro_expedited_transaction_supported_protocol_versions
+            0x0084,  # aliro_group_resolving_key
+            0x0085,  # aliro_supported_bleuwb_protocol_versions
+            0x0086,  # aliro_ble_advertising_version
+            0x0087,  # number_of_aliro_credential_issuer_keys_supported
+            0x0088,  # number_of_aliro_endpoint_keys_supported
+        ]
+    ),
+}
+
+
 # ── C++ reserved words (name-based — not cluster/element related) ───────────
 # can grow over time as we observe more reserved words in the codebase
 _RESERVED_WORDS_OBSERVED_IN_PRACTICE: FrozenSet[str] = frozenset(
@@ -241,6 +264,9 @@ def should_skip_plugin_callback(cluster_id: str) -> bool:
 
 def should_skip_internally_managed_flag(cluster_id: str, attribute_id: str) -> bool:
     cid = convert_to_int(cluster_id)
+    if cid in SKIP_INTERNALLY_MANAGED_CLUSTER:
+        # Skip the flag for every attribute in the cluster except the kept exceptions.
+        return convert_to_int(attribute_id) not in SKIP_INTERNALLY_MANAGED_CLUSTER[cid]
     if cid not in SKIP_INTERNALLY_MANAGED_ATTRIBUTE_FLAG:
         return False
     return convert_to_int(attribute_id) in SKIP_INTERNALLY_MANAGED_ATTRIBUTE_FLAG[cid]

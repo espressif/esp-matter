@@ -90,6 +90,14 @@ namespace humidistat {
 esp_err_t create_optional_attributes(cluster_t *cluster);
 } /* humidistat */
 
+namespace smoke_co_alarm {
+esp_err_t create_optional_attributes(cluster_t *cluster);
+} /* smoke_co_alarm */
+
+namespace thermostat {
+esp_err_t create_optional_attributes(cluster_t *cluster);
+} /* thermostat */
+
 } /* cluster */
 } /* esp_matter */
 

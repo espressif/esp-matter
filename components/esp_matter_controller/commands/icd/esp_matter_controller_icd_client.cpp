@@ -130,7 +130,7 @@ struct interaction::context final : app::CommandSender::ExtendableCallback {
     CHIP_ERROR send(const Request &request, Messaging::ExchangeManager &exchange_manager,
                     const SessionHandle &session_handle)
     {
-        m_sender.reset(Platform::New<app::CommandSender>(this, &exchange_manager));
+        m_sender.reset(Platform::New<app::CommandSender>(this, &exchange_manager, std::nullopt));
         VerifyOrReturnError(m_sender != nullptr, CHIP_ERROR_NO_MEMORY);
         app::CommandPathParams path = {kRootEndpointId, 0, Request::GetClusterId(), Request::GetCommandId(),
                                        app::CommandPathFlags::kEndpointIdValid
