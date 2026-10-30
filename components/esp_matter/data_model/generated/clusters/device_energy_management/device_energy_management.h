@@ -77,6 +77,15 @@ uint32_t get_id();
 esp_err_t add(cluster_t *cluster, config_t *config);
 } /* constraint_based_adjustment */
 
+namespace power_range_adjustment {
+typedef struct config {
+    uint8_t opt_out_state;
+    config() : opt_out_state(0) {}
+} config_t;
+uint32_t get_id();
+esp_err_t add(cluster_t *cluster, config_t *config);
+} /* power_range_adjustment */
+
 } /* feature */
 
 namespace attribute {
@@ -88,6 +97,7 @@ attribute_t *create_abs_max_power(cluster_t *cluster, int64_t value);
 attribute_t *create_power_adjustment_capability(cluster_t *cluster, uint8_t * value, uint16_t length, uint16_t count);
 attribute_t *create_forecast(cluster_t *cluster, uint8_t * value, uint16_t length, uint16_t count);
 attribute_t *create_opt_out_state(cluster_t *cluster, uint8_t value);
+attribute_t *create_power_range_adjustment(cluster_t *cluster, uint8_t * value, uint16_t length, uint16_t count);
 } /* attribute */
 
 namespace command {
@@ -99,6 +109,8 @@ command_t *create_resume_request(cluster_t *cluster);
 command_t *create_modify_forecast_request(cluster_t *cluster);
 command_t *create_request_constraint_based_forecast(cluster_t *cluster);
 command_t *create_cancel_request(cluster_t *cluster);
+command_t *create_power_range_adjust_request(cluster_t *cluster);
+command_t *create_cancel_power_range_adjust_request(cluster_t *cluster);
 } /* command */
 
 namespace event {
@@ -106,6 +118,8 @@ event_t *create_power_adjust_start(cluster_t *cluster);
 event_t *create_power_adjust_end(cluster_t *cluster);
 event_t *create_paused(cluster_t *cluster);
 event_t *create_resumed(cluster_t *cluster);
+event_t *create_power_range_adjust_start(cluster_t *cluster);
+event_t *create_power_range_adjust_end(cluster_t *cluster);
 } /* event */
 
 typedef struct config {
@@ -121,6 +135,7 @@ typedef struct config {
         feature::pausable::config_t pausable;
         feature::forecast_adjustment::config_t forecast_adjustment;
         feature::constraint_based_adjustment::config_t constraint_based_adjustment;
+        feature::power_range_adjustment::config_t power_range_adjustment;
     } features;
     uint32_t feature_flags;
     config() : esa_type(0), esa_can_generate(false), esa_state(0), abs_min_power(0), abs_max_power(0), delegate(nullptr), feature_flags(0) {}

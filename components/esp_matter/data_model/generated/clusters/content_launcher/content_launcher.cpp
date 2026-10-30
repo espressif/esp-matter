@@ -58,6 +58,17 @@ static esp_err_t esp_matter_command_callback_launch_url(const ConcreteCommandPat
     return ESP_OK;
 }
 
+static esp_err_t esp_matter_command_callback_content_replication_request(const ConcreteCommandPath &command_path, TLVReader &tlv_data,
+                                                                         void *opaque_ptr)
+{
+    chip::app::Clusters::ContentLauncher::Commands::ContentReplicationRequest::DecodableType command_data;
+    CHIP_ERROR error = Decode(tlv_data, command_data);
+    if (error == CHIP_NO_ERROR) {
+        emberAfContentLauncherClusterContentReplicationRequestCallback((CommandHandler *)opaque_ptr, command_path, command_data);
+    }
+    return ESP_OK;
+}
+
 namespace esp_matter {
 namespace cluster {
 namespace content_launcher {
@@ -145,6 +156,58 @@ esp_err_t add(cluster_t *cluster)
 }
 } /* audio_tracks */
 
+namespace content_replication {
+uint32_t get_id()
+{
+    return ContentReplication::Id;
+}
+
+esp_err_t add(cluster_t *cluster, config_t *config)
+{
+    VerifyOrReturnError(cluster, ESP_ERR_INVALID_ARG);
+    VerifyOrReturnError(config, ESP_ERR_INVALID_ARG);
+    update_feature_map(cluster, get_id());
+    attribute::create_movable(cluster, config->movable);
+    command::create_content_replication_request(cluster);
+    command::create_content_replication_response(cluster);
+    event::create_content_replication(cluster);
+
+    return ESP_OK;
+}
+} /* content_replication */
+
+namespace content_queueing {
+uint32_t get_id()
+{
+    return ContentQueueing::Id;
+}
+
+esp_err_t add(cluster_t *cluster)
+{
+    VerifyOrReturnError(cluster, ESP_ERR_INVALID_ARG);
+    update_feature_map(cluster, get_id());
+
+    return ESP_OK;
+}
+} /* content_queueing */
+
+namespace presets {
+uint32_t get_id()
+{
+    return Presets::Id;
+}
+
+esp_err_t add(cluster_t *cluster)
+{
+    VerifyOrReturnError(cluster, ESP_ERR_INVALID_ARG);
+    update_feature_map(cluster, get_id());
+    attribute::create_presets(cluster, NULL, 0, 0);
+    command::create_play_preset(cluster);
+
+    return ESP_OK;
+}
+} /* presets */
+
 } /* feature */
 
 namespace attribute {
@@ -162,6 +225,20 @@ attribute_t *create_supported_streaming_protocols(cluster_t *cluster, uint8_t va
     attribute_t *attribute = esp_matter::attribute::create(cluster, SupportedStreamingProtocols::Id, ATTRIBUTE_FLAG_NONVOLATILE, esp_matter_attr_val(value, esp_matter_attr_val::uint_sub_type::k_bitmap));
     esp_matter::attribute::add_bounds(attribute, esp_matter_attr_val(static_cast<uint8_t>(SupportedStreamingProtocols::Min), esp_matter_attr_val::uint_sub_type::k_bitmap), esp_matter_attr_val(static_cast<uint8_t>(SupportedStreamingProtocols::Max), esp_matter_attr_val::uint_sub_type::k_bitmap));
     return attribute;
+}
+
+attribute_t *create_movable(cluster_t *cluster, bool value)
+{
+    uint32_t feature_map = get_feature_map_value(cluster);
+    VerifyOrReturnValue(has_feature(content_replication), NULL);
+    return esp_matter::attribute::create(cluster, Movable::Id, ATTRIBUTE_FLAG_NONVOLATILE, esp_matter_attr_val(value));
+}
+
+attribute_t *create_presets(cluster_t *cluster, uint8_t *value, uint16_t length, uint16_t count)
+{
+    uint32_t feature_map = get_feature_map_value(cluster);
+    VerifyOrReturnValue(has_feature(presets), NULL);
+    return esp_matter::attribute::create(cluster, Presets::Id, ATTRIBUTE_FLAG_MANAGED_INTERNALLY | ATTRIBUTE_FLAG_NONVOLATILE, esp_matter_attr_val(value, length, count));
 }
 
 } /* attribute */
@@ -187,7 +264,38 @@ command_t *create_launcher_response(cluster_t *cluster)
     return esp_matter::command::create(cluster, LauncherResponse::Id, COMMAND_FLAG_GENERATED, NULL);
 }
 
+command_t *create_content_replication_request(cluster_t *cluster)
+{
+    uint32_t feature_map = get_feature_map_value(cluster);
+    VerifyOrReturnValue(has_feature(content_replication), NULL);
+    return esp_matter::command::create(cluster, ContentReplicationRequest::Id, COMMAND_FLAG_ACCEPTED, esp_matter_command_callback_content_replication_request);
+}
+
+command_t *create_content_replication_response(cluster_t *cluster)
+{
+    uint32_t feature_map = get_feature_map_value(cluster);
+    VerifyOrReturnValue(has_feature(content_replication), NULL);
+    return esp_matter::command::create(cluster, ContentReplicationResponse::Id, COMMAND_FLAG_GENERATED, NULL);
+}
+
+command_t *create_play_preset(cluster_t *cluster)
+{
+    uint32_t feature_map = get_feature_map_value(cluster);
+    VerifyOrReturnValue(has_feature(presets), NULL);
+    return esp_matter::command::create(cluster, PlayPreset::Id, COMMAND_FLAG_ACCEPTED, NULL);
+}
+
 } /* command */
+
+namespace event {
+event_t *create_content_replication(cluster_t *cluster)
+{
+    uint32_t feature_map = get_feature_map_value(cluster);
+    VerifyOrReturnValue(has_feature(content_replication), NULL);
+    return esp_matter::event::create(cluster, ContentReplication::Id);
+}
+
+} /* event */
 
 const function_generic_t *function_list = NULL;
 

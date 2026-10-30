@@ -27,9 +27,6 @@ namespace feature {
 namespace WiFiUsdProximityDetection {
 inline constexpr uint32_t Id = 0x1;
 } /* WiFiUsdProximityDetection */
-namespace BluetoothChannelSounding {
-inline constexpr uint32_t Id = 0x2;
-} /* BluetoothChannelSounding */
 namespace BleBeaconRssi {
 inline constexpr uint32_t Id = 0x4;
 } /* BleBeaconRssi */
@@ -45,19 +42,6 @@ inline constexpr uint32_t Id = 0x0001;
 namespace BLEDeviceID {
 inline constexpr uint32_t Id = 0x0002;
 } /* BLEDeviceID */
-namespace BLTDevIK {
-inline constexpr uint32_t Id = 0x0003;
-} /* BLTDevIK */
-namespace BLTCSSecurityLevel {
-inline constexpr uint32_t Id = 0x0004;
-inline constexpr uint8_t Min = 0;
-inline constexpr uint8_t Max = 3;
-} /* BLTCSSecurityLevel */
-namespace BLTCSModeCapability {
-inline constexpr uint32_t Id = 0x0005;
-inline constexpr uint8_t Min = 0;
-inline constexpr uint8_t Max = 2;
-} /* BLTCSModeCapability */
 namespace SessionIDList {
 inline constexpr uint32_t Id = 0x0006;
 } /* SessionIDList */

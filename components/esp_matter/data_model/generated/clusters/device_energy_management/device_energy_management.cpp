@@ -88,7 +88,7 @@ esp_err_t add(cluster_t *cluster)
 {
     VerifyOrReturnError(cluster, ESP_ERR_INVALID_ARG);
     uint32_t feature_map = get_feature_map_value(cluster);
-    VerifyOrReturnError(((!(has_feature(power_adjustment)))), ESP_ERR_INVALID_ARG);
+    VerifyOrReturnError(((!(has_feature(power_adjustment))) && (!(has_feature(power_range_adjustment)))), ESP_ERR_INVALID_ARG);
     update_feature_map(cluster, get_id());
     attribute::create_forecast(cluster, NULL, 0, 0);
 
@@ -174,6 +174,28 @@ esp_err_t add(cluster_t *cluster, config_t *config)
 }
 } /* constraint_based_adjustment */
 
+namespace power_range_adjustment {
+uint32_t get_id()
+{
+    return PowerRangeAdjustment::Id;
+}
+
+esp_err_t add(cluster_t *cluster, config_t *config)
+{
+    VerifyOrReturnError(cluster, ESP_ERR_INVALID_ARG);
+    VerifyOrReturnError(config, ESP_ERR_INVALID_ARG);
+    update_feature_map(cluster, get_id());
+    attribute::create_opt_out_state(cluster, config->opt_out_state);
+    attribute::create_power_range_adjustment(cluster, NULL, 0, 0);
+    command::create_power_range_adjust_request(cluster);
+    command::create_cancel_power_range_adjust_request(cluster);
+    event::create_power_range_adjust_start(cluster);
+    event::create_power_range_adjust_end(cluster);
+
+    return ESP_OK;
+}
+} /* power_range_adjustment */
+
 } /* feature */
 
 namespace attribute {
@@ -223,10 +245,17 @@ attribute_t *create_forecast(cluster_t *cluster, uint8_t *value, uint16_t length
 attribute_t *create_opt_out_state(cluster_t *cluster, uint8_t value)
 {
     uint32_t feature_map = get_feature_map_value(cluster);
-    VerifyOrReturnValue(((has_feature(power_adjustment)) || (has_feature(start_time_adjustment)) || (has_feature(pausable)) || (has_feature(forecast_adjustment)) || (has_feature(constraint_based_adjustment))), NULL);
+    VerifyOrReturnValue(((has_feature(power_adjustment)) || (has_feature(power_range_adjustment)) || (has_feature(start_time_adjustment)) || (has_feature(pausable)) || (has_feature(forecast_adjustment)) || (has_feature(constraint_based_adjustment))), NULL);
     attribute_t *attribute = esp_matter::attribute::create(cluster, OptOutState::Id, ATTRIBUTE_FLAG_NONE, esp_matter_attr_val(value, esp_matter_attr_val::uint_sub_type::k_enum));
     esp_matter::attribute::add_bounds(attribute, esp_matter_attr_val(static_cast<uint8_t>(OptOutState::Min), esp_matter_attr_val::uint_sub_type::k_enum), esp_matter_attr_val(static_cast<uint8_t>(OptOutState::Max), esp_matter_attr_val::uint_sub_type::k_enum));
     return attribute;
+}
+
+attribute_t *create_power_range_adjustment(cluster_t *cluster, uint8_t *value, uint16_t length, uint16_t count)
+{
+    uint32_t feature_map = get_feature_map_value(cluster);
+    VerifyOrReturnValue(has_feature(power_range_adjustment), NULL);
+    return esp_matter::attribute::create(cluster, PowerRangeAdjustment::Id, ATTRIBUTE_FLAG_MANAGED_INTERNALLY | ATTRIBUTE_FLAG_NULLABLE, esp_matter_attr_val(value, length, count));
 }
 
 } /* attribute */
@@ -287,6 +316,20 @@ command_t *create_cancel_request(cluster_t *cluster)
     return esp_matter::command::create(cluster, CancelRequest::Id, COMMAND_FLAG_ACCEPTED, NULL);
 }
 
+command_t *create_power_range_adjust_request(cluster_t *cluster)
+{
+    uint32_t feature_map = get_feature_map_value(cluster);
+    VerifyOrReturnValue(has_feature(power_range_adjustment), NULL);
+    return esp_matter::command::create(cluster, PowerRangeAdjustRequest::Id, COMMAND_FLAG_ACCEPTED, NULL);
+}
+
+command_t *create_cancel_power_range_adjust_request(cluster_t *cluster)
+{
+    uint32_t feature_map = get_feature_map_value(cluster);
+    VerifyOrReturnValue(has_feature(power_range_adjustment), NULL);
+    return esp_matter::command::create(cluster, CancelPowerRangeAdjustRequest::Id, COMMAND_FLAG_ACCEPTED, NULL);
+}
+
 } /* command */
 
 namespace event {
@@ -316,6 +359,20 @@ event_t *create_resumed(cluster_t *cluster)
     uint32_t feature_map = get_feature_map_value(cluster);
     VerifyOrReturnValue(has_feature(pausable), NULL);
     return esp_matter::event::create(cluster, Resumed::Id);
+}
+
+event_t *create_power_range_adjust_start(cluster_t *cluster)
+{
+    uint32_t feature_map = get_feature_map_value(cluster);
+    VerifyOrReturnValue(has_feature(power_range_adjustment), NULL);
+    return esp_matter::event::create(cluster, PowerRangeAdjustStart::Id);
+}
+
+event_t *create_power_range_adjust_end(cluster_t *cluster)
+{
+    uint32_t feature_map = get_feature_map_value(cluster);
+    VerifyOrReturnValue(has_feature(power_range_adjustment), NULL);
+    return esp_matter::event::create(cluster, PowerRangeAdjustEnd::Id);
 }
 
 } /* event */
@@ -351,10 +408,13 @@ cluster_t *create(endpoint_t *endpoint, config_t *config, uint8_t flags)
         attribute::create_abs_max_power(cluster, config->abs_max_power);
 
         uint32_t feature_map = config->feature_flags;
-        VALIDATE_FEATURES_EXACT_ONE("PowerAdjustment",
-                                    feature::power_adjustment::get_id());
+        VALIDATE_FEATURES_EXACT_ONE("PowerAdjustment,PowerRangeAdjustment",
+                                    feature::power_adjustment::get_id(), feature::power_range_adjustment::get_id());
         if (feature_map & feature::power_adjustment::get_id()) {
             VerifyOrReturnValue(feature::power_adjustment::add(cluster, &(config->features.power_adjustment)) == ESP_OK, ABORT_CLUSTER_CREATE(cluster));
+        }
+        if (feature_map & feature::power_range_adjustment::get_id()) {
+            VerifyOrReturnValue(feature::power_range_adjustment::add(cluster, &(config->features.power_range_adjustment)) == ESP_OK, ABORT_CLUSTER_CREATE(cluster));
         }
         VALIDATE_FEATURES_EXACT_ONE("PowerForecastReporting,StateForecastReporting",
                                     feature::power_forecast_reporting::get_id(), feature::state_forecast_reporting::get_id());

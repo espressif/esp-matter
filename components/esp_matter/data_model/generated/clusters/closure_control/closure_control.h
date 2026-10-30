@@ -71,6 +71,11 @@ uint32_t get_id();
 esp_err_t add(cluster_t *cluster);
 } /* manually_operable */
 
+namespace access {
+uint32_t get_id();
+esp_err_t add(cluster_t *cluster);
+} /* access */
+
 } /* feature */
 
 namespace attribute {
@@ -86,6 +91,7 @@ namespace command {
 command_t *create_stop(cluster_t *cluster);
 command_t *create_move_to(cluster_t *cluster);
 command_t *create_calibrate(cluster_t *cluster);
+command_t *create_grouped_move_to(cluster_t *cluster);
 } /* command */
 
 namespace event {

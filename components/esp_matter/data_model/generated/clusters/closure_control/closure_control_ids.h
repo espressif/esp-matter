@@ -51,6 +51,9 @@ inline constexpr uint32_t Id = 0x80;
 namespace ManuallyOperable {
 inline constexpr uint32_t Id = 0x100;
 } /* ManuallyOperable */
+namespace Access {
+inline constexpr uint32_t Id = 0x200;
+} /* Access */
 } /* feature */
 
 namespace attribute {
@@ -90,6 +93,9 @@ inline constexpr uint32_t Id = 0x01;
 namespace Calibrate {
 inline constexpr uint32_t Id = 0x02;
 } /* Calibrate */
+namespace GroupedMoveTo {
+inline constexpr uint32_t Id = 0x03;
+} /* GroupedMoveTo */
 } /* command */
 
 namespace event {

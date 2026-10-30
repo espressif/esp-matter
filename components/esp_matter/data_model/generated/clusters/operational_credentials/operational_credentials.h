@@ -21,6 +21,14 @@ namespace esp_matter {
 namespace cluster {
 namespace operational_credentials {
 
+namespace feature {
+namespace pqc_device_attestation {
+uint32_t get_id();
+esp_err_t add(cluster_t *cluster);
+} /* pqc_device_attestation */
+
+} /* feature */
+
 namespace attribute {
 attribute_t *create_no_cs(cluster_t *cluster, uint8_t * value, uint16_t length, uint16_t count);
 attribute_t *create_fabrics(cluster_t *cluster, uint8_t * value, uint16_t length, uint16_t count);
@@ -28,6 +36,7 @@ attribute_t *create_supported_fabrics(cluster_t *cluster, uint8_t value);
 attribute_t *create_commissioned_fabrics(cluster_t *cluster, uint8_t value);
 attribute_t *create_trusted_root_certificates(cluster_t *cluster, uint8_t * value, uint16_t length, uint16_t count);
 attribute_t *create_current_fabric_index(cluster_t *cluster, uint8_t value);
+attribute_t *create_pqc_device_attestation_profile(cluster_t *cluster, uint8_t * value, uint16_t length, uint16_t count);
 } /* attribute */
 
 namespace command {

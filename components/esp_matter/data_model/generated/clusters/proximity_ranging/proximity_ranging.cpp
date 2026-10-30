@@ -55,25 +55,6 @@ esp_err_t add(cluster_t *cluster, config_t *config)
 }
 } /* wi_fi_usd_proximity_detection */
 
-namespace bluetooth_channel_sounding {
-uint32_t get_id()
-{
-    return BluetoothChannelSounding::Id;
-}
-
-esp_err_t add(cluster_t *cluster, config_t *config)
-{
-    VerifyOrReturnError(cluster, ESP_ERR_INVALID_ARG);
-    VerifyOrReturnError(config, ESP_ERR_INVALID_ARG);
-    update_feature_map(cluster, get_id());
-    attribute::create_blt_dev_ik(cluster, config->blt_dev_ik, sizeof(config->blt_dev_ik));
-    attribute::create_bltcs_security_level(cluster, config->bltcs_security_level);
-    attribute::create_bltcs_mode_capability(cluster, config->bltcs_mode_capability);
-
-    return ESP_OK;
-}
-} /* bluetooth_channel_sounding */
-
 namespace ble_beacon_rssi {
 uint32_t get_id()
 {
@@ -111,31 +92,6 @@ attribute_t *create_ble_device_id(cluster_t *cluster, uint64_t value)
     uint32_t feature_map = get_feature_map_value(cluster);
     VerifyOrReturnValue(has_feature(ble_beacon_rssi), NULL);
     return esp_matter::attribute::create(cluster, BLEDeviceID::Id, ATTRIBUTE_FLAG_NONE, esp_matter_attr_val(value));
-}
-
-attribute_t *create_blt_dev_ik(cluster_t *cluster, uint8_t *value, uint16_t length)
-{
-    uint32_t feature_map = get_feature_map_value(cluster);
-    VerifyOrReturnValue(has_feature(bluetooth_channel_sounding), NULL);
-    return esp_matter::attribute::create(cluster, BLTDevIK::Id, ATTRIBUTE_FLAG_NONE, esp_matter_attr_val(value, length));
-}
-
-attribute_t *create_bltcs_security_level(cluster_t *cluster, uint8_t value)
-{
-    uint32_t feature_map = get_feature_map_value(cluster);
-    VerifyOrReturnValue(has_feature(bluetooth_channel_sounding), NULL);
-    attribute_t *attribute = esp_matter::attribute::create(cluster, BLTCSSecurityLevel::Id, ATTRIBUTE_FLAG_NONE, esp_matter_attr_val(value, esp_matter_attr_val::uint_sub_type::k_enum));
-    esp_matter::attribute::add_bounds(attribute, esp_matter_attr_val(static_cast<uint8_t>(BLTCSSecurityLevel::Min), esp_matter_attr_val::uint_sub_type::k_enum), esp_matter_attr_val(static_cast<uint8_t>(BLTCSSecurityLevel::Max), esp_matter_attr_val::uint_sub_type::k_enum));
-    return attribute;
-}
-
-attribute_t *create_bltcs_mode_capability(cluster_t *cluster, uint8_t value)
-{
-    uint32_t feature_map = get_feature_map_value(cluster);
-    VerifyOrReturnValue(has_feature(bluetooth_channel_sounding), NULL);
-    attribute_t *attribute = esp_matter::attribute::create(cluster, BLTCSModeCapability::Id, ATTRIBUTE_FLAG_NONE, esp_matter_attr_val(value, esp_matter_attr_val::uint_sub_type::k_enum));
-    esp_matter::attribute::add_bounds(attribute, esp_matter_attr_val(static_cast<uint8_t>(BLTCSModeCapability::Min), esp_matter_attr_val::uint_sub_type::k_enum), esp_matter_attr_val(static_cast<uint8_t>(BLTCSModeCapability::Max), esp_matter_attr_val::uint_sub_type::k_enum));
-    return attribute;
 }
 
 attribute_t *create_session_id_list(cluster_t *cluster, uint8_t *value, uint16_t length, uint16_t count)
@@ -204,13 +160,10 @@ cluster_t *create(endpoint_t *endpoint, config_t *config, uint8_t flags)
         attribute::create_session_id_list(cluster, NULL, 0, 0);
 
         uint32_t feature_map = config->feature_flags;
-        VALIDATE_FEATURES_AT_LEAST_ONE("Wi-Fi_USD_Proximity_Detection,Bluetooth_Channel_Sounding,BLE_Beacon_RSSI",
-                                       feature::wi_fi_usd_proximity_detection::get_id(), feature::bluetooth_channel_sounding::get_id(), feature::ble_beacon_rssi::get_id());
+        VALIDATE_FEATURES_AT_LEAST_ONE("Wi-Fi_USD_Proximity_Detection,BLE_Beacon_RSSI",
+                                       feature::wi_fi_usd_proximity_detection::get_id(), feature::ble_beacon_rssi::get_id());
         if (feature_map & feature::wi_fi_usd_proximity_detection::get_id()) {
             VerifyOrReturnValue(feature::wi_fi_usd_proximity_detection::add(cluster, &(config->features.wi_fi_usd_proximity_detection)) == ESP_OK, ABORT_CLUSTER_CREATE(cluster));
-        }
-        if (feature_map & feature::bluetooth_channel_sounding::get_id()) {
-            VerifyOrReturnValue(feature::bluetooth_channel_sounding::add(cluster, &(config->features.bluetooth_channel_sounding)) == ESP_OK, ABORT_CLUSTER_CREATE(cluster));
         }
         if (feature_map & feature::ble_beacon_rssi::get_id()) {
             VerifyOrReturnValue(feature::ble_beacon_rssi::add(cluster, &(config->features.ble_beacon_rssi)) == ESP_OK, ABORT_CLUSTER_CREATE(cluster));

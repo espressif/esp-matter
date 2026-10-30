@@ -104,6 +104,22 @@ esp_err_t add(cluster_t *cluster)
 }
 } /* dynamic_power_flow */
 
+namespace electrical_circuit {
+uint32_t get_id()
+{
+    return ElectricalCircuit::Id;
+}
+
+esp_err_t add(cluster_t *cluster)
+{
+    VerifyOrReturnError(cluster, ESP_ERR_INVALID_ARG);
+    update_feature_map(cluster, get_id());
+    attribute::create_electrical_circuit_nodes(cluster, NULL, 0, 0);
+
+    return ESP_OK;
+}
+} /* electrical_circuit */
+
 } /* feature */
 
 namespace attribute {
@@ -119,6 +135,13 @@ attribute_t *create_active_endpoints(cluster_t *cluster, uint8_t *value, uint16_
     uint32_t feature_map = get_feature_map_value(cluster);
     VerifyOrReturnValue(has_feature(dynamic_power_flow), NULL);
     return esp_matter::attribute::create(cluster, ActiveEndpoints::Id, ATTRIBUTE_FLAG_MANAGED_INTERNALLY | ATTRIBUTE_FLAG_NONVOLATILE, esp_matter_attr_val(value, length, count));
+}
+
+attribute_t *create_electrical_circuit_nodes(cluster_t *cluster, uint8_t *value, uint16_t length, uint16_t count)
+{
+    uint32_t feature_map = get_feature_map_value(cluster);
+    VerifyOrReturnValue(has_feature(electrical_circuit), NULL);
+    return esp_matter::attribute::create(cluster, ElectricalCircuitNodes::Id, ATTRIBUTE_FLAG_WRITABLE | ATTRIBUTE_FLAG_MANAGED_INTERNALLY | ATTRIBUTE_FLAG_NONVOLATILE, esp_matter_attr_val(value, length, count));
 }
 
 } /* attribute */
@@ -161,6 +184,9 @@ cluster_t *create(endpoint_t *endpoint, config_t *config, uint8_t flags)
         }
         if (feature_map & feature::dynamic_power_flow::get_id()) {
             VerifyOrReturnValue(feature::dynamic_power_flow::add(cluster) == ESP_OK, ABORT_CLUSTER_CREATE(cluster));
+        }
+        if (feature_map & feature::electrical_circuit::get_id()) {
+            VerifyOrReturnValue(feature::electrical_circuit::add(cluster) == ESP_OK, ABORT_CLUSTER_CREATE(cluster));
         }
 
         cluster::set_init_and_shutdown_callbacks(cluster, ESPMatterPowerTopologyClusterServerInitCallback,

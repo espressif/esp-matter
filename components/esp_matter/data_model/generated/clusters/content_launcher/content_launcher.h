@@ -51,18 +51,46 @@ uint32_t get_id();
 esp_err_t add(cluster_t *cluster);
 } /* audio_tracks */
 
+namespace content_replication {
+typedef struct config {
+    bool movable;
+    config() : movable(false) {}
+} config_t;
+uint32_t get_id();
+esp_err_t add(cluster_t *cluster, config_t *config);
+} /* content_replication */
+
+namespace content_queueing {
+uint32_t get_id();
+esp_err_t add(cluster_t *cluster);
+} /* content_queueing */
+
+namespace presets {
+uint32_t get_id();
+esp_err_t add(cluster_t *cluster);
+} /* presets */
+
 } /* feature */
 
 namespace attribute {
 attribute_t *create_accept_header(cluster_t *cluster, uint8_t * value, uint16_t length, uint16_t count);
 attribute_t *create_supported_streaming_protocols(cluster_t *cluster, uint8_t value);
+attribute_t *create_movable(cluster_t *cluster, bool value);
+attribute_t *create_presets(cluster_t *cluster, uint8_t * value, uint16_t length, uint16_t count);
 } /* attribute */
 
 namespace command {
 command_t *create_launch_content(cluster_t *cluster);
 command_t *create_launch_url(cluster_t *cluster);
 command_t *create_launcher_response(cluster_t *cluster);
+command_t *create_content_replication_request(cluster_t *cluster);
+command_t *create_content_replication_response(cluster_t *cluster);
+command_t *create_play_preset(cluster_t *cluster);
 } /* command */
+
+namespace event {
+event_t *create_content_replication(cluster_t *cluster);
+} /* event */
 
 typedef struct config {
     config() {}

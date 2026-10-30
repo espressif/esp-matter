@@ -22,7 +22,6 @@
 #include "arc_fault_circuit_interrupter_device.h"
 #include "audio_doorbell_device.h"
 #include "auxiliary_load_switch_device.h"
-#include "av_analysis_node_device.h"
 #include "basic_video_player_device.h"
 #include "battery_storage_device.h"
 #include "bridged_node_device.h"

@@ -36,6 +36,9 @@ inline constexpr uint32_t Id = 0x4;
 namespace DynamicPowerFlow {
 inline constexpr uint32_t Id = 0x8;
 } /* DynamicPowerFlow */
+namespace ElectricalCircuit {
+inline constexpr uint32_t Id = 0x10;
+} /* ElectricalCircuit */
 } /* feature */
 
 namespace attribute {
@@ -45,6 +48,9 @@ inline constexpr uint32_t Id = 0x0000;
 namespace ActiveEndpoints {
 inline constexpr uint32_t Id = 0x0001;
 } /* ActiveEndpoints */
+namespace ElectricalCircuitNodes {
+inline constexpr uint32_t Id = 0x0002;
+} /* ElectricalCircuitNodes */
 } /* attribute */
 
 } /* power_topology */

@@ -195,6 +195,25 @@ esp_err_t add(cluster_t *cluster)
 }
 } /* manually_operable */
 
+namespace access {
+uint32_t get_id()
+{
+    return Access::Id;
+}
+
+esp_err_t add(cluster_t *cluster)
+{
+    VerifyOrReturnError(cluster, ESP_ERR_INVALID_ARG);
+    update_feature_map(cluster, get_id());
+    command_t *grouped_move_to = esp_matter::command::get(cluster, command::GroupedMoveTo::Id, COMMAND_FLAG_ACCEPTED);
+    if (grouped_move_to) {
+        esp_matter::command::destroy(cluster, grouped_move_to);
+    }
+
+    return ESP_OK;
+}
+} /* access */
+
 } /* feature */
 
 namespace attribute {
@@ -255,6 +274,13 @@ command_t *create_calibrate(cluster_t *cluster)
     uint32_t feature_map = get_feature_map_value(cluster);
     VerifyOrReturnValue(has_feature(calibration), NULL);
     return esp_matter::command::create(cluster, Calibrate::Id, COMMAND_FLAG_ACCEPTED, NULL);
+}
+
+command_t *create_grouped_move_to(cluster_t *cluster)
+{
+    uint32_t feature_map = get_feature_map_value(cluster);
+    VerifyOrReturnValue(!(has_feature(access)), NULL);
+    return esp_matter::command::create(cluster, GroupedMoveTo::Id, COMMAND_FLAG_ACCEPTED, NULL);
 }
 
 } /* command */
@@ -345,8 +371,12 @@ cluster_t *create(endpoint_t *endpoint, config_t *config, uint8_t flags)
         if (feature_map & feature::manually_operable::get_id()) {
             VerifyOrReturnValue(feature::manually_operable::add(cluster) == ESP_OK, ABORT_CLUSTER_CREATE(cluster));
         }
+        if (feature_map & feature::access::get_id()) {
+            VerifyOrReturnValue(feature::access::add(cluster) == ESP_OK, ABORT_CLUSTER_CREATE(cluster));
+        }
         command::create_stop(cluster);
         command::create_move_to(cluster);
+        command::create_grouped_move_to(cluster);
         /* Events */
         event::create_operational_error(cluster);
         event::create_movement_completed(cluster);

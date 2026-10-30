@@ -23,6 +23,12 @@ namespace thermostat_mode {
 
 inline constexpr uint32_t Id = 0x0063;
 
+namespace feature {
+namespace CoreModes {
+inline constexpr uint32_t Id = 0x2;
+} /* CoreModes */
+} /* feature */
+
 namespace attribute {
 namespace SupportedModes {
 inline constexpr uint32_t Id = 0x0000;
@@ -33,6 +39,9 @@ inline constexpr uint32_t Id = 0x0001;
 namespace StartUpMode {
 inline constexpr uint32_t Id = 0x0002;
 } /* StartUpMode */
+namespace CoreModeTags {
+inline constexpr uint32_t Id = 0x0004;
+} /* CoreModeTags */
 } /* attribute */
 
 namespace command {
@@ -42,6 +51,9 @@ inline constexpr uint32_t Id = 0x00;
 namespace ChangeToModeResponse {
 inline constexpr uint32_t Id = 0x01;
 } /* ChangeToModeResponse */
+namespace ChangeToModeByCoreTag {
+inline constexpr uint32_t Id = 0x02;
+} /* ChangeToModeByCoreTag */
 } /* command */
 
 } /* thermostat_mode */

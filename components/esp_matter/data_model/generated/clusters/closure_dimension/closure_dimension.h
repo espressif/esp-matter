@@ -26,7 +26,7 @@ namespace positioning {
 typedef struct config {
     uint16_t resolution;
     uint16_t step_value;
-    config() : resolution(0), step_value(0) {}
+    config() : resolution(1), step_value(1) {}
 } config_t;
 uint32_t get_id();
 esp_err_t add(cluster_t *cluster, config_t *config);
@@ -88,6 +88,11 @@ uint32_t get_id();
 esp_err_t add(cluster_t *cluster, config_t *config);
 } /* modulation */
 
+namespace access {
+uint32_t get_id();
+esp_err_t add(cluster_t *cluster);
+} /* access */
+
 } /* feature */
 
 namespace attribute {
@@ -108,6 +113,8 @@ attribute_t *create_latch_control_modes(cluster_t *cluster, uint8_t value);
 namespace command {
 command_t *create_set_target(cluster_t *cluster);
 command_t *create_step(cluster_t *cluster);
+command_t *create_grouped_set_target(cluster_t *cluster);
+command_t *create_grouped_step(cluster_t *cluster);
 } /* command */
 
 typedef struct config {

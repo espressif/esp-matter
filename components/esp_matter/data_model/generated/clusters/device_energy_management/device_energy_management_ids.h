@@ -45,6 +45,9 @@ inline constexpr uint32_t Id = 0x20;
 namespace ConstraintBasedAdjustment {
 inline constexpr uint32_t Id = 0x40;
 } /* ConstraintBasedAdjustment */
+namespace PowerRangeAdjustment {
+inline constexpr uint32_t Id = 0x80;
+} /* PowerRangeAdjustment */
 } /* feature */
 
 namespace attribute {
@@ -78,6 +81,9 @@ inline constexpr uint32_t Id = 0x0007;
 inline constexpr uint8_t Min = 0;
 inline constexpr uint8_t Max = 3;
 } /* OptOutState */
+namespace PowerRangeAdjustment {
+inline constexpr uint32_t Id = 0x0008;
+} /* PowerRangeAdjustment */
 } /* attribute */
 
 namespace command {
@@ -105,6 +111,12 @@ inline constexpr uint32_t Id = 0x06;
 namespace CancelRequest {
 inline constexpr uint32_t Id = 0x07;
 } /* CancelRequest */
+namespace PowerRangeAdjustRequest {
+inline constexpr uint32_t Id = 0x08;
+} /* PowerRangeAdjustRequest */
+namespace CancelPowerRangeAdjustRequest {
+inline constexpr uint32_t Id = 0x09;
+} /* CancelPowerRangeAdjustRequest */
 } /* command */
 
 namespace event {
@@ -120,6 +132,12 @@ inline constexpr uint32_t Id = 0x02;
 namespace Resumed {
 inline constexpr uint32_t Id = 0x03;
 } /* Resumed */
+namespace PowerRangeAdjustStart {
+inline constexpr uint32_t Id = 0x04;
+} /* PowerRangeAdjustStart */
+namespace PowerRangeAdjustEnd {
+inline constexpr uint32_t Id = 0x05;
+} /* PowerRangeAdjustEnd */
 } /* event */
 
 } /* device_energy_management */

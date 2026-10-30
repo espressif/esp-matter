@@ -45,9 +45,15 @@ inline constexpr uint32_t Id = 0x80;
 namespace Presets {
 inline constexpr uint32_t Id = 0x100;
 } /* Presets */
+namespace Events {
+inline constexpr uint32_t Id = 0x200;
+} /* Events */
 namespace ThermostatSuggestions {
 inline constexpr uint32_t Id = 0x400;
 } /* ThermostatSuggestions */
+namespace ThermostatSensors {
+inline constexpr uint32_t Id = 0x800;
+} /* ThermostatSensors */
 } /* feature */
 
 namespace attribute {
@@ -248,6 +254,27 @@ inline constexpr uint32_t Id = 0x0056;
 inline constexpr uint8_t Min = 0;
 inline constexpr uint8_t Max = 255;
 } /* ThermostatSuggestionNotFollowingReason */
+namespace CriticalFreezeProtection {
+inline constexpr uint32_t Id = 0x0057;
+} /* CriticalFreezeProtection */
+namespace CriticalOverheatProtection {
+inline constexpr uint32_t Id = 0x0058;
+} /* CriticalOverheatProtection */
+namespace Sensors {
+inline constexpr uint32_t Id = 0x0059;
+} /* Sensors */
+namespace AvailableSensorHandles {
+inline constexpr uint32_t Id = 0x005A;
+} /* AvailableSensorHandles */
+namespace EnabledSensorHandles {
+inline constexpr uint32_t Id = 0x005B;
+} /* EnabledSensorHandles */
+namespace NumberOfSensorScheduleTransitions {
+inline constexpr uint32_t Id = 0x005C;
+} /* NumberOfSensorScheduleTransitions */
+namespace SensorSchedule {
+inline constexpr uint32_t Id = 0x005D;
+} /* SensorSchedule */
 } /* attribute */
 
 namespace command {
@@ -276,6 +303,33 @@ namespace AtomicRequest {
 inline constexpr uint32_t Id = 0xFE;
 } /* AtomicRequest */
 } /* command */
+
+namespace event {
+namespace SystemModeChange {
+inline constexpr uint32_t Id = 0x00;
+} /* SystemModeChange */
+namespace LocalTemperatureChange {
+inline constexpr uint32_t Id = 0x01;
+} /* LocalTemperatureChange */
+namespace OccupancyChange {
+inline constexpr uint32_t Id = 0x02;
+} /* OccupancyChange */
+namespace SetpointChange {
+inline constexpr uint32_t Id = 0x03;
+} /* SetpointChange */
+namespace RunningStateChange {
+inline constexpr uint32_t Id = 0x04;
+} /* RunningStateChange */
+namespace RunningModeChange {
+inline constexpr uint32_t Id = 0x05;
+} /* RunningModeChange */
+namespace ActiveScheduleChange {
+inline constexpr uint32_t Id = 0x06;
+} /* ActiveScheduleChange */
+namespace ActivePresetChange {
+inline constexpr uint32_t Id = 0x07;
+} /* ActivePresetChange */
+} /* event */
 
 } /* thermostat */
 } /* cluster */

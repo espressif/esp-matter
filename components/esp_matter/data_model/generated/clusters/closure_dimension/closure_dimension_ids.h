@@ -48,6 +48,9 @@ inline constexpr uint32_t Id = 0x40;
 namespace Modulation {
 inline constexpr uint32_t Id = 0x80;
 } /* Modulation */
+namespace Access {
+inline constexpr uint32_t Id = 0x100;
+} /* Access */
 } /* feature */
 
 namespace attribute {
@@ -59,9 +62,13 @@ inline constexpr uint32_t Id = 0x0001;
 } /* TargetState */
 namespace Resolution {
 inline constexpr uint32_t Id = 0x0002;
+inline constexpr uint16_t Min = 1;
+inline constexpr uint16_t Max = 65535;
 } /* Resolution */
 namespace StepValue {
 inline constexpr uint32_t Id = 0x0003;
+inline constexpr uint16_t Min = 1;
+inline constexpr uint16_t Max = 65535;
 } /* StepValue */
 namespace Unit {
 inline constexpr uint32_t Id = 0x0004;
@@ -108,6 +115,12 @@ inline constexpr uint32_t Id = 0x00;
 namespace Step {
 inline constexpr uint32_t Id = 0x01;
 } /* Step */
+namespace GroupedSetTarget {
+inline constexpr uint32_t Id = 0x02;
+} /* GroupedSetTarget */
+namespace GroupedStep {
+inline constexpr uint32_t Id = 0x03;
+} /* GroupedStep */
 } /* command */
 
 } /* closure_dimension */

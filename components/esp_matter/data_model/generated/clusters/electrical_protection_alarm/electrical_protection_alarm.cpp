@@ -227,13 +227,6 @@ attribute_t *create_arc_fault_rating(cluster_t *cluster, uint8_t *value, uint16_
 }
 
 } /* attribute */
-namespace command {
-command_t *create_modify_enabled_alarms(cluster_t *cluster)
-{
-    return esp_matter::command::create(cluster, ModifyEnabledAlarms::Id, COMMAND_FLAG_ACCEPTED, NULL);
-}
-
-} /* command */
 
 namespace event {
 event_t *create_notify(cluster_t *cluster)

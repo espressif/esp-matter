@@ -56,7 +56,9 @@ esp_err_t add(endpoint_t *endpoint, config_t *config)
     VerifyOrReturnError(err == ESP_OK, err);
 
     cluster::user_label::create(endpoint, &(config->user_label), CLUSTER_FLAG_SERVER);
+    config->power_topology.feature_flags |= cluster::power_topology::feature::electrical_circuit::get_id();
     cluster::power_topology::create(endpoint, &(config->power_topology), CLUSTER_FLAG_SERVER);
+    config->electrical_protection_alarm.feature_flags |= cluster::electrical_protection_alarm::feature::arc_fault::get_id();
     cluster::electrical_protection_alarm::create(endpoint, &(config->electrical_protection_alarm), CLUSTER_FLAG_SERVER);
     return ESP_OK;
 }

@@ -37,6 +37,25 @@ namespace esp_matter {
 namespace cluster {
 namespace operational_credentials {
 
+namespace feature {
+namespace pqc_device_attestation {
+uint32_t get_id()
+{
+    return PQCDeviceAttestation::Id;
+}
+
+esp_err_t add(cluster_t *cluster)
+{
+    VerifyOrReturnError(cluster, ESP_ERR_INVALID_ARG);
+    update_feature_map(cluster, get_id());
+    attribute::create_pqc_device_attestation_profile(cluster, NULL, 0, 0);
+
+    return ESP_OK;
+}
+} /* pqc_device_attestation */
+
+} /* feature */
+
 namespace attribute {
 attribute_t *create_no_cs(cluster_t *cluster, uint8_t *value, uint16_t length, uint16_t count)
 {
@@ -68,6 +87,13 @@ attribute_t *create_trusted_root_certificates(cluster_t *cluster, uint8_t *value
 attribute_t *create_current_fabric_index(cluster_t *cluster, uint8_t value)
 {
     return esp_matter::attribute::create(cluster, CurrentFabricIndex::Id, ATTRIBUTE_FLAG_NONE, esp_matter_attr_val(value));
+}
+
+attribute_t *create_pqc_device_attestation_profile(cluster_t *cluster, uint8_t *value, uint16_t length, uint16_t count)
+{
+    uint32_t feature_map = get_feature_map_value(cluster);
+    VerifyOrReturnValue(has_feature(pqc_device_attestation), NULL);
+    return esp_matter::attribute::create(cluster, PQCDeviceAttestationProfile::Id, ATTRIBUTE_FLAG_MANAGED_INTERNALLY, esp_matter_attr_val(value, length, count));
 }
 
 } /* attribute */

@@ -27,6 +27,9 @@ namespace feature {
 namespace OnOff {
 inline constexpr uint32_t Id = 0x1;
 } /* OnOff */
+namespace CoreModes {
+inline constexpr uint32_t Id = 0x2;
+} /* CoreModes */
 } /* feature */
 
 namespace attribute {
@@ -42,6 +45,9 @@ inline constexpr uint32_t Id = 0x0002;
 namespace OnMode {
 inline constexpr uint32_t Id = 0x0003;
 } /* OnMode */
+namespace CoreModeTags {
+inline constexpr uint32_t Id = 0x0004;
+} /* CoreModeTags */
 } /* attribute */
 
 namespace command {
@@ -51,6 +57,9 @@ inline constexpr uint32_t Id = 0x00;
 namespace ChangeToModeResponse {
 inline constexpr uint32_t Id = 0x01;
 } /* ChangeToModeResponse */
+namespace ChangeToModeByCoreTag {
+inline constexpr uint32_t Id = 0x02;
+} /* ChangeToModeByCoreTag */
 } /* command */
 
 } /* mode_base */

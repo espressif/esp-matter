@@ -38,6 +38,26 @@ namespace esp_matter {
 namespace cluster {
 namespace thermostat_mode {
 
+namespace feature {
+namespace core_modes {
+uint32_t get_id()
+{
+    return CoreModes::Id;
+}
+
+esp_err_t add(cluster_t *cluster)
+{
+    VerifyOrReturnError(cluster, ESP_ERR_INVALID_ARG);
+    update_feature_map(cluster, get_id());
+    attribute::create_core_mode_tags(cluster, NULL, 0, 0);
+    command::create_change_to_mode_by_core_tag(cluster);
+
+    return ESP_OK;
+}
+} /* core_modes */
+
+} /* feature */
+
 namespace attribute {
 attribute_t *create_supported_modes(cluster_t *cluster, uint8_t *value, uint16_t length, uint16_t count)
 {
@@ -54,16 +74,30 @@ attribute_t *create_start_up_mode(cluster_t *cluster, nullable<uint8_t> value)
     return esp_matter::attribute::create(cluster, StartUpMode::Id, ATTRIBUTE_FLAG_WRITABLE | ATTRIBUTE_FLAG_NULLABLE | ATTRIBUTE_FLAG_NONVOLATILE, esp_matter_attr_val(value));
 }
 
+attribute_t *create_core_mode_tags(cluster_t *cluster, uint8_t *value, uint16_t length, uint16_t count)
+{
+    uint32_t feature_map = get_feature_map_value(cluster);
+    VerifyOrReturnValue(has_feature(core_modes), NULL);
+    return esp_matter::attribute::create(cluster, CoreModeTags::Id, ATTRIBUTE_FLAG_MANAGED_INTERNALLY, esp_matter_attr_val(value, length, count));
+}
+
 } /* attribute */
 namespace command {
 command_t *create_change_to_mode(cluster_t *cluster)
 {
-    return esp_matter::command::create(cluster, ChangeToMode::Id, COMMAND_FLAG_ACCEPTED, NULL);
+    return esp_matter::command::create(cluster, ChangeToMode::Id, COMMAND_FLAG_NONE, NULL);
 }
 
 command_t *create_change_to_mode_response(cluster_t *cluster)
 {
-    return esp_matter::command::create(cluster, ChangeToModeResponse::Id, COMMAND_FLAG_GENERATED, NULL);
+    return esp_matter::command::create(cluster, ChangeToModeResponse::Id, COMMAND_FLAG_NONE, NULL);
+}
+
+command_t *create_change_to_mode_by_core_tag(cluster_t *cluster)
+{
+    uint32_t feature_map = get_feature_map_value(cluster);
+    VerifyOrReturnValue(has_feature(core_modes), NULL);
+    return esp_matter::command::create(cluster, ChangeToModeByCoreTag::Id, COMMAND_FLAG_NONE, NULL);
 }
 
 } /* command */

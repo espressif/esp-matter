@@ -60,16 +60,16 @@ namespace attribute {
 namespace SupportedModes {
 inline constexpr uint32_t Id = 0x0000;
 } /* SupportedModes */
-namespace Mode {
+namespace HumidistatMode {
 inline constexpr uint32_t Id = 0x0001;
 inline constexpr uint8_t Min = 0;
 inline constexpr uint8_t Max = 3;
-} /* Mode */
-namespace SystemState {
+} /* HumidistatMode */
+namespace HumidistatSystemState {
 inline constexpr uint32_t Id = 0x0002;
 inline constexpr uint8_t Min = 0;
 inline constexpr uint8_t Max = 3;
-} /* SystemState */
+} /* HumidistatSystemState */
 namespace UserSetpoint {
 inline constexpr uint32_t Id = 0x0003;
 } /* UserSetpoint */
@@ -85,7 +85,7 @@ inline constexpr uint8_t Max = 100;
 } /* MaxSetpoint */
 namespace Step {
 inline constexpr uint32_t Id = 0x0006;
-inline constexpr uint8_t Min = 0;
+inline constexpr uint8_t Min = 1;
 inline constexpr uint8_t Max = 100;
 } /* Step */
 namespace TargetSetpoint {
@@ -93,7 +93,7 @@ inline constexpr uint32_t Id = 0x0007;
 } /* TargetSetpoint */
 namespace MistType {
 inline constexpr uint32_t Id = 0x0008;
-inline constexpr uint8_t Min = 0;
+inline constexpr uint8_t Min = 1;
 inline constexpr uint8_t Max = 3;
 } /* MistType */
 namespace Continuous {

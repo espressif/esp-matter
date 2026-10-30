@@ -32,7 +32,6 @@
         "electrical_distribution",
         "electrical_energy_measurement",
         "electrical_power_measurement",
-        "electrical_protection_alarm",
         "energy_evse",
         "energy_preference",
         "ethernet_network_diagnostics",

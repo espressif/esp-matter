@@ -76,10 +76,6 @@ attribute_t *create_residual_current_rating(cluster_t *cluster, uint8_t * value,
 attribute_t *create_arc_fault_rating(cluster_t *cluster, uint8_t * value, uint16_t length, uint16_t count);
 } /* attribute */
 
-namespace command {
-command_t *create_modify_enabled_alarms(cluster_t *cluster);
-} /* command */
-
 namespace event {
 event_t *create_notify(cluster_t *cluster);
 } /* event */

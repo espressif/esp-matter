@@ -220,17 +220,17 @@ attribute_t *create_supported_modes(cluster_t *cluster, uint8_t *value, uint16_t
     return esp_matter::attribute::create(cluster, SupportedModes::Id, ATTRIBUTE_FLAG_MANAGED_INTERNALLY, esp_matter_attr_val(value, length, count));
 }
 
-attribute_t *create_mode(cluster_t *cluster, uint8_t value)
+attribute_t *create_humidistat_mode(cluster_t *cluster, uint8_t value)
 {
-    attribute_t *attribute = esp_matter::attribute::create(cluster, Mode::Id, ATTRIBUTE_FLAG_WRITABLE | ATTRIBUTE_FLAG_NONVOLATILE, esp_matter_attr_val(value, esp_matter_attr_val::uint_sub_type::k_enum));
-    esp_matter::attribute::add_bounds(attribute, esp_matter_attr_val(static_cast<uint8_t>(Mode::Min), esp_matter_attr_val::uint_sub_type::k_enum), esp_matter_attr_val(static_cast<uint8_t>(Mode::Max), esp_matter_attr_val::uint_sub_type::k_enum));
+    attribute_t *attribute = esp_matter::attribute::create(cluster, HumidistatMode::Id, ATTRIBUTE_FLAG_WRITABLE | ATTRIBUTE_FLAG_NONVOLATILE, esp_matter_attr_val(value, esp_matter_attr_val::uint_sub_type::k_enum));
+    esp_matter::attribute::add_bounds(attribute, esp_matter_attr_val(static_cast<uint8_t>(HumidistatMode::Min), esp_matter_attr_val::uint_sub_type::k_enum), esp_matter_attr_val(static_cast<uint8_t>(HumidistatMode::Max), esp_matter_attr_val::uint_sub_type::k_enum));
     return attribute;
 }
 
-attribute_t *create_system_state(cluster_t *cluster, uint8_t value)
+attribute_t *create_humidistat_system_state(cluster_t *cluster, uint8_t value)
 {
-    attribute_t *attribute = esp_matter::attribute::create(cluster, SystemState::Id, ATTRIBUTE_FLAG_NONVOLATILE, esp_matter_attr_val(value, esp_matter_attr_val::uint_sub_type::k_enum));
-    esp_matter::attribute::add_bounds(attribute, esp_matter_attr_val(static_cast<uint8_t>(SystemState::Min), esp_matter_attr_val::uint_sub_type::k_enum), esp_matter_attr_val(static_cast<uint8_t>(SystemState::Max), esp_matter_attr_val::uint_sub_type::k_enum));
+    attribute_t *attribute = esp_matter::attribute::create(cluster, HumidistatSystemState::Id, ATTRIBUTE_FLAG_NONVOLATILE, esp_matter_attr_val(value, esp_matter_attr_val::uint_sub_type::k_enum));
+    esp_matter::attribute::add_bounds(attribute, esp_matter_attr_val(static_cast<uint8_t>(HumidistatSystemState::Min), esp_matter_attr_val::uint_sub_type::k_enum), esp_matter_attr_val(static_cast<uint8_t>(HumidistatSystemState::Max), esp_matter_attr_val::uint_sub_type::k_enum));
     return attribute;
 }
 
@@ -273,12 +273,12 @@ attribute_t *create_target_setpoint(cluster_t *cluster, uint8_t value)
     return esp_matter::attribute::create(cluster, TargetSetpoint::Id, ATTRIBUTE_FLAG_NONE, esp_matter_attr_val(value));
 }
 
-attribute_t *create_mist_type(cluster_t *cluster, nullable<uint8_t> value)
+attribute_t *create_mist_type(cluster_t *cluster, uint8_t value)
 {
     uint32_t feature_map = get_feature_map_value(cluster);
     VerifyOrReturnValue(has_feature(humidifier), NULL);
-    attribute_t *attribute = esp_matter::attribute::create(cluster, MistType::Id, ATTRIBUTE_FLAG_WRITABLE | ATTRIBUTE_FLAG_NULLABLE | ATTRIBUTE_FLAG_NONVOLATILE, esp_matter_attr_val(value, esp_matter_attr_val::uint_sub_type::k_bitmap));
-    esp_matter::attribute::add_bounds(attribute, esp_matter_attr_val(nullable<uint8_t>(MistType::Min), esp_matter_attr_val::uint_sub_type::k_bitmap), esp_matter_attr_val(nullable<uint8_t>(MistType::Max), esp_matter_attr_val::uint_sub_type::k_bitmap));
+    attribute_t *attribute = esp_matter::attribute::create(cluster, MistType::Id, ATTRIBUTE_FLAG_WRITABLE | ATTRIBUTE_FLAG_NONVOLATILE, esp_matter_attr_val(value, esp_matter_attr_val::uint_sub_type::k_bitmap));
+    esp_matter::attribute::add_bounds(attribute, esp_matter_attr_val(static_cast<uint8_t>(MistType::Min), esp_matter_attr_val::uint_sub_type::k_bitmap), esp_matter_attr_val(static_cast<uint8_t>(MistType::Max), esp_matter_attr_val::uint_sub_type::k_bitmap));
     return attribute;
 }
 
@@ -344,8 +344,8 @@ cluster_t *create(endpoint_t *endpoint, config_t *config, uint8_t flags)
         /* Attributes not managed internally */
         global::attribute::create_cluster_revision(cluster, cluster_revision);
 
-        attribute::create_mode(cluster, config->mode);
-        attribute::create_system_state(cluster, config->system_state);
+        attribute::create_humidistat_mode(cluster, config->humidistat_mode);
+        attribute::create_humidistat_system_state(cluster, config->humidistat_system_state);
         attribute::create_supported_modes(cluster, NULL, 0, 0);
 
         uint32_t feature_map = config->feature_flags;

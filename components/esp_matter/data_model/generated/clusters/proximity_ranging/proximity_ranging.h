@@ -22,7 +22,6 @@ namespace cluster {
 namespace proximity_ranging {
 
 const uint8_t k_max_wi_fi_dev_ik_length = 16u;
-const uint8_t k_max_blt_dev_ik_length = 16u;
 namespace feature {
 namespace wi_fi_usd_proximity_detection {
 typedef struct config {
@@ -32,17 +31,6 @@ typedef struct config {
 uint32_t get_id();
 esp_err_t add(cluster_t *cluster, config_t *config);
 } /* wi_fi_usd_proximity_detection */
-
-namespace bluetooth_channel_sounding {
-typedef struct config {
-    uint8_t blt_dev_ik[k_max_blt_dev_ik_length];
-    uint8_t bltcs_security_level;
-    uint8_t bltcs_mode_capability;
-    config() : bltcs_security_level(0), bltcs_mode_capability(0) {}
-} config_t;
-uint32_t get_id();
-esp_err_t add(cluster_t *cluster, config_t *config);
-} /* bluetooth_channel_sounding */
 
 namespace ble_beacon_rssi {
 typedef struct config {
@@ -59,9 +47,6 @@ namespace attribute {
 attribute_t *create_ranging_capabilities(cluster_t *cluster, uint8_t * value, uint16_t length, uint16_t count);
 attribute_t *create_wi_fi_dev_ik(cluster_t *cluster, uint8_t * value, uint16_t length);
 attribute_t *create_ble_device_id(cluster_t *cluster, uint64_t value);
-attribute_t *create_blt_dev_ik(cluster_t *cluster, uint8_t * value, uint16_t length);
-attribute_t *create_bltcs_security_level(cluster_t *cluster, uint8_t value);
-attribute_t *create_bltcs_mode_capability(cluster_t *cluster, uint8_t value);
 attribute_t *create_session_id_list(cluster_t *cluster, uint8_t * value, uint16_t length, uint16_t count);
 attribute_t *create_ranging_constraints(cluster_t *cluster, uint8_t * value, uint16_t length, uint16_t count);
 } /* attribute */
@@ -80,7 +65,6 @@ event_t *create_ranging_session_status(cluster_t *cluster);
 typedef struct config {
     struct {
         feature::wi_fi_usd_proximity_detection::config_t wi_fi_usd_proximity_detection;
-        feature::bluetooth_channel_sounding::config_t bluetooth_channel_sounding;
         feature::ble_beacon_rssi::config_t ble_beacon_rssi;
     } features;
     uint32_t feature_flags;
