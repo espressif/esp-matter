@@ -194,6 +194,17 @@ namespace esp_matter {
 
 namespace data_model {
 
+// A single Thermostat device type that can be instantiated with any feature-flag combination,
+// so each heat/cool/auto variant is one `create <name>` away for conformance testing.
+static esp_matter::endpoint_t *create_thermostat_with_features(esp_matter::node_t *node, uint32_t feature_flags)
+{
+    esp_matter::endpoint::thermostat::config_t thermostat_config;
+    static chip::app::Clusters::Thermostat::MockThermostatDelegate thermostat_delegate;
+    thermostat_config.thermostat.delegate = &thermostat_delegate;
+    thermostat_config.thermostat.feature_flags = feature_flags;
+    return esp_matter::endpoint::thermostat::create(node, &thermostat_config, ENDPOINT_FLAG_DESTROYABLE, NULL);
+}
+
 int create(uint8_t device_type_index)
 {
     esp_err_t err = ESP_OK;
@@ -284,11 +295,21 @@ int create(uint8_t device_type_index)
         break;
     }
     case ESP_MATTER_THERMOSTAT: {
-        esp_matter::endpoint::thermostat::config_t thermostat_config;
-        static chip::app::Clusters::Thermostat::MockThermostatDelegate thermostatDelegate;
-        thermostat_config.thermostat.delegate = &thermostatDelegate;
-        thermostat_config.thermostat.feature_flags = cluster::thermostat::feature::auto_mode::get_id();
-        endpoint = esp_matter::endpoint::thermostat::create(node, &thermostat_config, ENDPOINT_FLAG_DESTROYABLE, NULL);
+        // AutoMode requires Heating & Cooling; thermostat::create force-adds them to the feature map.
+        endpoint = create_thermostat_with_features(node, cluster::thermostat::feature::auto_mode::get_id());
+        break;
+    }
+    case ESP_MATTER_THERMOSTAT_MODE_HEAT: {
+        endpoint = create_thermostat_with_features(node, cluster::thermostat::feature::heating::get_id());
+        break;
+    }
+    case ESP_MATTER_THERMOSTAT_MODE_COOL: {
+        endpoint = create_thermostat_with_features(node, cluster::thermostat::feature::cooling::get_id());
+        break;
+    }
+    case ESP_MATTER_THERMOSTAT_MODE_HEAT_COOL: {
+        endpoint = create_thermostat_with_features(node, cluster::thermostat::feature::heating::get_id() |
+                                                   cluster::thermostat::feature::cooling::get_id());
         break;
     }
     case ESP_MATTER_AGGREGATOR: {
@@ -872,8 +893,8 @@ int create(uint8_t device_type_index)
                                    cluster::humidistat::feature::cold_mist::get_id() |
                                    cluster::humidistat::feature::cond_pump::get_id();
         // The spec gives no default for Mode and SystemState; start in Auto and Idle, as the device is off at boot.
-        humidistat.mode = chip::to_underlying(chip::app::Clusters::Humidistat::HumidistatModeEnum::kAuto);
-        humidistat.system_state = chip::to_underlying(chip::app::Clusters::Humidistat::HumidistatSystemStateEnum::kIdle);
+        humidistat.humidistat_mode = chip::to_underlying(chip::app::Clusters::Humidistat::HumidistatModeEnum::kAuto);
+        humidistat.humidistat_system_state = chip::to_underlying(chip::app::Clusters::Humidistat::HumidistatSystemStateEnum::kIdle);
         humidistat.features.humidifier.mist_type = chip::to_underlying(chip::app::Clusters::Humidistat::MistTypeBitmap::kMistCold);
         humidistat.features.sensor.min_setpoint = 10;
         humidistat.features.sensor.max_setpoint = 90;

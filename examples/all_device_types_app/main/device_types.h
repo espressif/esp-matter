@@ -74,6 +74,9 @@ enum device_type_enum {
     ESP_MATTER_DOORBELL,
     ESP_MATTER_AUDIO_DOORBELL,
     ESP_MATTER_HUMIDITY_CONDITIONER,
+    ESP_MATTER_THERMOSTAT_MODE_HEAT,
+    ESP_MATTER_THERMOSTAT_MODE_COOL,
+    ESP_MATTER_THERMOSTAT_MODE_HEAT_COOL,
     ESP_MATTER_DEVICE_TYPE_MAX
 };
 
@@ -154,5 +157,8 @@ const device_type_name device_type_list[ESP_MATTER_DEVICE_TYPE_MAX] = {
     {"doorbell", ESP_MATTER_DOORBELL},
     {"audio_doorbell", ESP_MATTER_AUDIO_DOORBELL},
     {"humidity_conditioner", ESP_MATTER_HUMIDITY_CONDITIONER},
+    {"thermostat_mode_heat", ESP_MATTER_THERMOSTAT_MODE_HEAT},
+    {"thermostat_mode_cool", ESP_MATTER_THERMOSTAT_MODE_COOL},
+    {"thermostat_mode_heat_cool", ESP_MATTER_THERMOSTAT_MODE_HEAT_COOL},
 };
 } /* namespace esp_matter */
