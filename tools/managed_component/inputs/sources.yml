@@ -1,0 +1,53 @@
+# Branch-owned module scope; GN owns C/C++ inventory and backend choices.
+base:
+  - src/access
+  # Optional test-event helper, not a dependency of the SDK's libCHIP.
+  - module: src/app
+    exclude_targets: [generic-test-event-trigger-handler]
+  - src/app/data-model
+  - module: src/app/data-model-provider
+    exclude_targets: [string-builder-adapters]
+  - src/app/MessageDef
+  - src/app/server
+  - src/ble
+  # Host-side stores/revocation require filesystem/jsoncpp, not the ESP32 SDK.
+  - module: src/credentials
+    exclude_targets: [file_attestation_trust_store, test_dac_revocation_delegate]
+  - src/crypto
+  - src/lib/address_resolve
+  - src/lib/asn1
+  # The combined SDK library does not integrate host stream/vector adapters.
+  - module: src/lib/core
+    exclude_targets: [string-builder-adapters, vectortlv]
+  - src/lib/dnssd
+  # UnitTestUtils is not marked testonly upstream but requires the host test stack.
+  - module: src/lib/support
+    exclude_targets: [test_utils]
+  - src/messaging
+  - src/platform
+  - src/protocols
+  - src/protocols/bdx
+  - src/protocols/interaction_model
+  - src/protocols/secure_channel
+  - src/setup_payload
+  - src/system
+  - src/tracing
+  - src/transport
+  - src/transport/raw
+diagnostics:
+  - module: src/tracing/esp32_diagnostics
+    exclude_targets: [esp32_diagnostic_tracing_test_lib]
+esp32:
+  - src/platform/ESP32
+controller:
+  - src/controller
+minimal_mdns:
+  - src/lib/dnssd/minimal_mdns
+  - src/lib/dnssd/wire
+  - src/lib/dnssd/wire/records
+  - src/lib/dnssd/minimal_mdns/responders
+shell:
+  - src/lib/shell
+  - src/lib/shell/commands
+icd:
+  - src/app/icd/server

@@ -1,0 +1,10 @@
+# Generated from SDK component CMakeLists; registration alone is adapted.
+function(managed_component_sdk_declarations component)
+  set(CMAKE_CURRENT_SOURCE_DIR "${ESP_COMPONENTS_PATH}/${component}")
+  set(CMAKE_CURRENT_LIST_DIR "${CMAKE_CURRENT_SOURCE_DIR}")
+{% for name, declarations in sdk_declarations.items() %}
+  {% if loop.first %}if{% else %}elseif{% endif %}(component STREQUAL "{{ name }}")
+{{ declarations | indent(4, true) }}
+{% endfor %}
+  endif()
+endfunction()
