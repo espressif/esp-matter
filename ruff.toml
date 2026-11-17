@@ -1,5 +1,8 @@
 # Keep the ruff version in sync with the pin in .gitlab/lint.yml (ruff==0.15.22)
 
+extend-exclude = ["tools/managed_component/artifacts"]
+force-exclude = true
+
 [lint]
 ignore = [
     "LOG015",  # root-logger-call: logging via the root logger is fine for CLI/CI scripts

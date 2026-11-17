@@ -1,0 +1,30 @@
+version: 1.7.0-rc0
+description: Espressif's Matter SDK Component
+url: https://github.com/espressif/esp-matter
+dependencies:
+  espressif/mdns:
+    version: ^1.1.0
+  espressif/esp_secure_cert_mgr:
+    version: ^2.5.0
+    # Required by the SDK provider API in ESP32SecureCertDataProvider.h.
+    require: public
+  espressif/esp_encrypted_img:
+    version: 2.7.0
+    # OTAImageProcessorImpl.h needs decryption types when encrypted OTA is enabled.
+    require: public
+  espressif/cjson:
+    version: ^1.7.19
+    # json_to_tlv.h and tlv_to_json.h expose cJSON in their public signatures.
+    require: public
+  espressif/esp_delta_ota:
+    version: ^1.1.0
+    # OTAImageProcessorImpl.h needs delta-OTA types when delta OTA is enabled.
+    require: public
+  espressif/esp_wifi_remote:
+    version: ^0.7.0
+    rules:
+    - if: target in [esp32p4]
+  espressif/esp_hosted:
+    version: ~2.7.0
+    rules:
+    - if: target in [esp32p4]

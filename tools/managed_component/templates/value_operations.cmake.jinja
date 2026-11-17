@@ -1,0 +1,55 @@
+{% if '_managed_component_compare_integers(' in program %}
+# Compare canonical int64 decimal strings without floating-point conversion.
+function(_managed_component_compare_integers left right operator output)
+  if("${left}" STREQUAL "${right}")
+    set(relation 0)
+  elseif(left MATCHES "^-" AND NOT right MATCHES "^-")
+    set(relation -1)
+  elseif(right MATCHES "^-" AND NOT left MATCHES "^-")
+    set(relation 1)
+  else()
+    string(REGEX REPLACE "^-" "" left_magnitude "${left}")
+    string(REGEX REPLACE "^-" "" right_magnitude "${right}")
+    string(LENGTH "${left_magnitude}" left_digits)
+    string(LENGTH "${right_magnitude}" right_digits)
+    if(left_digits GREATER right_digits OR (left_digits EQUAL right_digits AND "${left_magnitude}" STRGREATER "${right_magnitude}"))
+      set(relation 1)
+    else()
+      set(relation -1)
+    endif()
+    if(left MATCHES "^-")
+      math(EXPR relation "-${relation}")
+    endif()
+  endif()
+  if((operator STREQUAL ">" AND relation GREATER 0) OR
+     (operator STREQUAL "<" AND relation LESS 0) OR
+     (operator STREQUAL ">=" AND relation GREATER_EQUAL 0) OR
+     (operator STREQUAL "<=" AND relation LESS_EQUAL 0))
+    set(${output} true PARENT_SCOPE)
+  else()
+    set(${output} false PARENT_SCOPE)
+  endif()
+endfunction()
+
+{% endif %}
+{% if '_managed_component_compare_values(' in program %}
+function(_managed_component_compare_values left right operator output)
+  set(_mc_comparison "!=")
+  if("${left}" STREQUAL "${right}")
+    set(_mc_comparison "==")
+  endif()
+  set(${output} false PARENT_SCOPE)
+  if("${operator}" STREQUAL "${_mc_comparison}")
+    set(${output} true PARENT_SCOPE)
+  endif()
+endfunction()
+
+{% endif %}
+{% if '_managed_component_assign_list(' in program %}
+function(_managed_component_assign_list destination reason)
+  if(NOT "${${destination}}" STREQUAL "" AND NOT "${ARGN}" STREQUAL "")
+    message(FATAL_ERROR "${reason}")
+  endif()
+  set(${destination} "${ARGN}" PARENT_SCOPE)
+endfunction()
+{% endif %}
