@@ -1117,6 +1117,92 @@ esp_err_t add(cluster_t *cluster, config_t *config);
 } /* feature */
 } /* fan_control */
 
+namespace humidistat {
+namespace feature {
+
+namespace humidifier {
+typedef struct config {
+    nullable<uint8_t> mist_type;
+    config() : mist_type() {}
+} config_t;
+uint32_t get_id();
+esp_err_t add(cluster_t *cluster, config_t *config);
+} /* humidifier */
+
+namespace dehumidifier {
+uint32_t get_id();
+esp_err_t add(cluster_t *cluster);
+} /* dehumidifier */
+
+namespace continuous {
+typedef struct config {
+    bool continuous;
+    config() : continuous(false) {}
+} config_t;
+uint32_t get_id();
+esp_err_t add(cluster_t *cluster, config_t *config);
+} /* continuous */
+
+namespace sensor {
+typedef struct config {
+    uint8_t user_setpoint;
+    uint8_t min_setpoint;
+    uint8_t max_setpoint;
+    uint8_t step;
+    uint8_t target_setpoint;
+    config() : user_setpoint(0), min_setpoint(0), max_setpoint(0), step(0), target_setpoint(0) {}
+} config_t;
+uint32_t get_id();
+esp_err_t add(cluster_t *cluster, config_t *config);
+} /* sensor */
+
+// Requires the Humidifier, Dehumidifier and Sensor features.
+namespace fan_auto {
+uint32_t get_id();
+esp_err_t add(cluster_t *cluster);
+} /* fan_auto */
+
+namespace fan_only {
+uint32_t get_id();
+esp_err_t add(cluster_t *cluster);
+} /* fan_only */
+
+// Requires the Sensor feature.
+namespace optimal {
+typedef struct config {
+    uint8_t target_setpoint;
+    bool optimal;
+    config() : target_setpoint(0), optimal(false) {}
+} config_t;
+uint32_t get_id();
+esp_err_t add(cluster_t *cluster, config_t *config);
+} /* optimal */
+
+// Requires the Humidifier feature.
+namespace warm_mist {
+uint32_t get_id();
+esp_err_t add(cluster_t *cluster);
+} /* warm_mist */
+
+// Requires the Humidifier feature.
+namespace cold_mist {
+uint32_t get_id();
+esp_err_t add(cluster_t *cluster);
+} /* cold_mist */
+
+namespace cond_pump {
+typedef struct config {
+    bool cond_pump_enabled;
+    uint16_t cond_run_count;
+    config() : cond_pump_enabled(false), cond_run_count(0) {}
+} config_t;
+uint32_t get_id();
+esp_err_t add(cluster_t *cluster, config_t *config);
+} /* cond_pump */
+
+} /* feature */
+} /* humidistat */
+
 namespace keypad_input {
 namespace feature {
 

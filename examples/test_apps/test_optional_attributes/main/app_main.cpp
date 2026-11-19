@@ -222,6 +222,18 @@ extern "C" void app_main()
     cluster::relative_humidity_measurement::create(root_endpoint, &rh_config, CLUSTER_FLAG_SERVER);
     cluster::relative_humidity_measurement::create_optional_attributes(cluster::get(root_endpoint, RelativeHumidityMeasurement::Id));
 
+    // 14. Humidistat (Sensor feature for TargetSetpoint, valid setpoint range for the cluster server)
+    cluster::humidistat::config_t humidistat_config;
+    humidistat_config.feature_flags = cluster::humidistat::feature::dehumidifier::get_id() |
+                                      cluster::humidistat::feature::sensor::get_id();
+    humidistat_config.features.sensor.min_setpoint = 30;
+    humidistat_config.features.sensor.max_setpoint = 70;
+    humidistat_config.features.sensor.step = 5;
+    humidistat_config.features.sensor.user_setpoint = 50;
+    humidistat_config.features.sensor.target_setpoint = 50;
+    cluster::humidistat::create(root_endpoint, &humidistat_config, CLUSTER_FLAG_SERVER);
+    cluster::humidistat::create_optional_attributes(cluster::get(root_endpoint, Humidistat::Id));
+
     /* Matter start */
     err = esp_matter::start(app_event_cb);
     ABORT_APP_ON_FAILURE(err == ESP_OK, ESP_LOGE(TAG, "Failed to start Matter, err:%d", err));
