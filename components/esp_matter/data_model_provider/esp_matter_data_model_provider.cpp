@@ -761,13 +761,15 @@ Status provider::CheckDataModelPath(const ConcreteEventPath &path)
     return Protocols::InteractionModel::Status::Success;
 }
 
+// This overload is only called from InvokeCommand()
 Status provider::CheckDataModelPath(const chip::app::ConcreteCommandPath path)
 {
     endpoint_t *endpoint = endpoint::get(path.mEndpointId);
     VerifyOrReturnValue(endpoint, Protocols::InteractionModel::Status::UnsupportedEndpoint);
     cluster_t *cluster = cluster::get(endpoint, path.mClusterId);
     VerifyOrReturnValue(cluster != nullptr, Protocols::InteractionModel::Status::UnsupportedCluster);
-    command_t *command = command::get(cluster, path.mCommandId, COMMAND_FLAG_ACCEPTED | COMMAND_FLAG_GENERATED);
+    // Only accepted (client-invocable) commands are valid invoke targets, not generated ones.
+    command_t *command = command::get(cluster, path.mCommandId, COMMAND_FLAG_ACCEPTED);
     VerifyOrReturnValue(command != nullptr, Protocols::InteractionModel::Status::UnsupportedCommand);
     return Protocols::InteractionModel::Status::Success;
 }
