@@ -61,6 +61,13 @@ def test_update_report(dut: QemuDut) -> None:
 @pytest.mark.host_test
 @pytest.mark.qemu
 @pytest.mark.esp32c3
+def test_write_post_update(dut: QemuDut) -> None:
+    run_group(dut, "write_post_update")
+
+
+@pytest.mark.host_test
+@pytest.mark.qemu
+@pytest.mark.esp32c3
 def test_jsontlv(dut: QemuDut) -> None:
     run_group(dut, "jsontlv")
 
