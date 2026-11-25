@@ -741,6 +741,9 @@ Status emberAfWriteAttribute(const chip::app::ConcreteAttributePath &path, const
     if (!attribute) {
         return chip::Protocols::InteractionModel::Status::UnsupportedAttribute;
     }
+    if (esp_matter::attribute::get_flags(attribute) & esp_matter::ATTRIBUTE_FLAG_MANAGED_INTERNALLY) {
+        return chip::Protocols::InteractionModel::Status::Failure;
+    }
 
     const chip::app::ConcreteAttributePath attributePath(path.mEndpointId, path.mClusterId, path.mAttributeId);
     const EmberAfAttributeMetadata *metadata = emberAfLocateAttributeMetadata(path.mEndpointId, path.mClusterId, path.mAttributeId);
@@ -791,23 +794,48 @@ const EmberAfAttributeMetadata *emberAfLocateAttributeMetadata(chip::EndpointId 
     static EmberAfAttributeMinMaxValue sMinMaxValue{EmberAfDefaultAttributeValue(nullptr),
                                                     EmberAfDefaultAttributeValue(nullptr),
                                                     EmberAfDefaultAttributeValue(nullptr)};
-    static EmberAfAttributeMetadata s_metadata{EmberAfDefaultOrMinMaxAttributeValue((uint32_t)0), attributeId, 0, 0, 0};
+    static EmberAfAttributeMetadata s_metadata{EmberAfDefaultOrMinMaxAttributeValue((uint32_t)0), 0, 0, 0, 0};
 
     esp_matter::attribute_t *attribute = esp_matter::attribute::get(endpointId, clusterId, attributeId);
-    if (attribute) {
-        esp_matter_attr_val_t val;
-        if (esp_matter::attribute::get_val_internal(attribute, &val) == ESP_OK) {
-            s_metadata.attributeId = attributeId;
-            s_metadata.attributeType = get_ember_attr_type_from_val_type(val.type);
-            s_metadata.mask = esp_matter::attribute::get_flags(attribute) & 0xFF;
-            s_metadata.size = get_ember_attr_size_from_val(val);
-            if (s_metadata.HasMinMax() && esp_matter::attribute::get_bounds(attribute, &sBounds) == ESP_OK) {
-                sMinMaxValue.minValue = get_default_attr_value_from_val(&sBounds.min);
-                sMinMaxValue.maxValue = get_default_attr_value_from_val(&sBounds.max);
-                s_metadata.defaultValue.ptrToMinMaxValue = &sMinMaxValue;
-            }
-            return &s_metadata;
-        }
+    VerifyOrReturnValue(attribute, nullptr);
+
+    const uint16_t flags = esp_matter::attribute::get_flags(attribute);
+    const esp_matter_val_type_t val_type = esp_matter::attribute::get_val_type(attribute);
+
+    s_metadata.attributeId = attributeId;
+    s_metadata.attributeType = get_ember_attr_type_from_val_type(val_type);
+    // Copy only first 7 shared flags (0x01..0x40) from esp_matter flags to Matter mask
+    s_metadata.mask = static_cast<EmberAfAttributeMask>(flags & 0x7F);
+    s_metadata.defaultValue = EmberAfDefaultOrMinMaxAttributeValue((uint32_t)0);
+
+    if (flags & esp_matter::ATTRIBUTE_FLAG_MANAGED_INTERNALLY) {
+        // Mirror ZAP metadata for external/AAI attributes: no esp_matter RAM value or bounds
+        s_metadata.mask &= static_cast<EmberAfAttributeMask>(~MATTER_ATTRIBUTE_FLAG_MIN_MAX);
+        s_metadata.mask |= MATTER_ATTRIBUTE_FLAG_EXTERNAL_STORAGE;
+#ifdef MATTER_ATTRIBUTE_FLAG_NO_DEFAULT_VALUE
+        s_metadata.mask |= MATTER_ATTRIBUTE_FLAG_NO_DEFAULT_VALUE;
+#endif
+        esp_matter_attr_val_t dummy_val = esp_matter_invalid(nullptr);
+        dummy_val.type = val_type;
+        // Scalar sizes depend only on val_type; strings/arrays lack stored length here -> 0 (same as ZAP for arrays)
+        s_metadata.size = (val_type == ESP_MATTER_VAL_TYPE_CHAR_STRING ||
+                           val_type == ESP_MATTER_VAL_TYPE_OCTET_STRING ||
+                           val_type == ESP_MATTER_VAL_TYPE_LONG_CHAR_STRING ||
+                           val_type == ESP_MATTER_VAL_TYPE_LONG_OCTET_STRING)
+                          ? 0
+                          : get_ember_attr_size_from_val(dummy_val);
+        return &s_metadata;
     }
-    return nullptr;
+
+    esp_matter_attr_val_t val = esp_matter_invalid(nullptr);
+    VerifyOrReturnValue(esp_matter::attribute::get_val_internal(attribute, &val) == ESP_OK, nullptr);
+
+    s_metadata.size = get_ember_attr_size_from_val(val);
+    if (s_metadata.HasMinMax() && esp_matter::attribute::get_bounds(attribute, &sBounds) == ESP_OK) {
+        sMinMaxValue.defaultValue = get_default_attr_value_from_val(&val);
+        sMinMaxValue.minValue = get_default_attr_value_from_val(&sBounds.min);
+        sMinMaxValue.maxValue = get_default_attr_value_from_val(&sBounds.max);
+        s_metadata.defaultValue.ptrToMinMaxValue = &sMinMaxValue;
+    }
+    return &s_metadata;
 }
