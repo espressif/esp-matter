@@ -53,6 +53,13 @@ def test_ember_read_bounds(dut: QemuDut) -> None:
 @pytest.mark.host_test
 @pytest.mark.qemu
 @pytest.mark.esp32c3
+def test_ember_locate_metadata(dut: QemuDut) -> None:
+    run_group(dut, "ember_locate_metadata")
+
+
+@pytest.mark.host_test
+@pytest.mark.qemu
+@pytest.mark.esp32c3
 def test_update_report(dut: QemuDut) -> None:
     run_group(dut, "report")
     run_group(dut, "update")
