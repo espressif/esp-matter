@@ -69,6 +69,7 @@ CHIP_ERROR dynamic_commissionable_data_provider::GetSpake2pSalt(MutableByteSpan 
     size_t saltB64Len = strlen(saltB64);
     uint8_t salt[chip::Crypto::kSpake2p_Max_PBKDF_Salt_Length];
     size_t saltLen = chip::Base64Decode32(saltB64, saltB64Len, salt);
+    VerifyOrReturnError(saltLen != UINT32_MAX, CHIP_ERROR_INVALID_ARGUMENT);
     VerifyOrReturnError(saltLen >= chip::Crypto::kSpake2p_Min_PBKDF_Salt_Length, CHIP_ERROR_INVALID_ARGUMENT);
     VerifyOrReturnError(saltLen <= saltBuf.size(), CHIP_ERROR_BUFFER_TOO_SMALL);
 
