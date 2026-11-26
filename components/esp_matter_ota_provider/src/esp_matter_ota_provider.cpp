@@ -340,7 +340,7 @@ esp_err_t EspOtaProvider::CreateOtaRequestorEntry(const chip::ScopedNodeId &node
         if (!entry) {
             return ESP_ERR_NO_MEM;
         }
-        memset(entry, 0, sizeof(EspOtaRequestorEntry));
+        *entry = EspOtaRequestorEntry();
         entry->mNodeId = nodeId;
         entry->mOtaAllowed = mOtaAllowedDefault;
         entry->mNext = mOtaRequestorList;
