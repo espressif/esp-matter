@@ -24,6 +24,7 @@ from typing import Optional
 from chip_source_deps import parser as chip_source_parser
 from code_generation.code_generator import generate_cluster_files, generate_device_files
 from xml_processing.xml_parser import (
+    load_globals,
     process_single_files,
     process_cluster_files,
     process_device_files,
@@ -108,6 +109,9 @@ class DataModelGenerator:
     def _generate_intermediate_artifacts(self) -> None:
         """Create JSON intermediates from connectedhomeip sdk and XML definitions."""
         self._generate_chip_source_metadata()
+        global_elements = load_globals(
+            os.path.join(os.path.dirname(self.config.cluster_dir), "globals")
+        )
 
         if self.config.cluster_file or self.config.device_file:
             process_single_files(
@@ -115,6 +119,7 @@ class DataModelGenerator:
                 device_file=self.config.device_file,
                 output_dir=self.config.json_output_dir,
                 yaml_file_path=self.yaml_file_path,
+                global_elements=global_elements,
             )
         else:
             self.logger.debug(
@@ -131,6 +136,7 @@ class DataModelGenerator:
                 input_dir=self.config.cluster_dir,
                 output_dir=self.config.json_output_dir,
                 yaml_file_path=self.yaml_file_path,
+                global_elements=global_elements,
             )
 
     def _generate_chip_source_metadata(self) -> None:
