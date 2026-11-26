@@ -103,6 +103,9 @@ void EspOtaProvider::SendQueryImageResponse(OTAQueryStatus status)
                 requestor->mHasNewVersion = true;
             }
             status = OTAQueryStatus::kNotAvailable;
+        } else if (!requestor->mOtaAllowed && status == OTAQueryStatus::kUpdateAvailable) {
+            // The one-time permission is used up
+            requestor->mOtaAllowedOnce = false;
         }
     } else {
         status = OTAQueryStatus::kNotAvailable;
@@ -241,7 +244,10 @@ void EspOtaProvider::HandleApplyUpdateRequest(app::CommandHandler *commandObj,
     char tokenBuf[kUpdateTokenStrLen] = {0};
     GetUpdateTokenString(commandData.updateToken, tokenBuf, kUpdateTokenStrLen);
     ESP_LOGD(TAG, "%s: token: %s, version: %" PRIu32, __FUNCTION__, tokenBuf, commandData.newVersion);
-    if (requestor && commandData.updateToken.data_equal(ByteSpan(requestor->mUpdateToken)) &&
+    // An all-zero stored token means none was issued
+    uint8_t zeroToken[kUpdateTokenLen] = {0};
+    if (requestor && memcmp(requestor->mUpdateToken, zeroToken, kUpdateTokenLen) != 0 &&
+            commandData.updateToken.data_equal(ByteSpan(requestor->mUpdateToken)) &&
             commandData.newVersion == requestor->mSoftwareVersion) {
         ApplyUpdateResponse::Type response;
         response.action = mUpdateAction;
@@ -272,11 +278,15 @@ void EspOtaProvider::HandleNotifyUpdateApplied(app::CommandHandler *commandObj,
     char tokenBuf[kUpdateTokenStrLen] = {0};
     GetUpdateTokenString(commandData.updateToken, tokenBuf, kUpdateTokenStrLen);
     ESP_LOGD(TAG, "%s: token: %s, version: %" PRIu32, __FUNCTION__, tokenBuf, commandData.softwareVersion);
-    if (requestor && commandData.updateToken.data_equal(ByteSpan(requestor->mUpdateToken)) &&
+    // An all-zero stored token means none was issued
+    uint8_t zeroToken[kUpdateTokenLen] = {0};
+    if (requestor && memcmp(requestor->mUpdateToken, zeroToken, kUpdateTokenLen) != 0 &&
+            commandData.updateToken.data_equal(ByteSpan(requestor->mUpdateToken)) &&
             commandData.softwareVersion == requestor->mSoftwareVersion) {
         commandObj->AddStatus(commandPath, Status::Success);
         // Finish OTA, set the set OtaAllowedOnce to false.
         requestor->mOtaAllowedOnce = false;
+        memset(requestor->mUpdateToken, 0, kUpdateTokenLen);
     } else {
         commandObj->AddStatus(commandPath, Status::InvalidCommand);
     }
