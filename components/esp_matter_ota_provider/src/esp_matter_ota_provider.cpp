@@ -61,8 +61,9 @@ static void GetUpdateTokenString(const ByteSpan &token, char *buf, size_t bufSiz
         buf[0] = 0;
         return;
     }
-    for (size_t i = 0; i < (minLength / 2) - 1; ++i) {
-        snprintf(&buf[i * 2], bufSize, "%02X", tokenData[i]);
+    size_t maxBytes = std::min(token.size(), (bufSize - 1) / 2);
+    for (size_t i = 0; i < maxBytes; ++i) {
+        snprintf(&buf[i * 2], bufSize - (i * 2), "%02X", tokenData[i]);
     }
 }
 
