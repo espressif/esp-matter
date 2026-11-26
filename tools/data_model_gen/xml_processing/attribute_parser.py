@@ -70,6 +70,8 @@ class AttributeParser(ClusterElementBaseParser):
             attr = self.create(elem)
             self._apply_type_overrides(attr, elem)
             self.cluster.attributes.add(attr)
+            if elem.find("quality[@atomicWrite='true']") is not None:
+                self.cluster.atomic_write_attributes.append(elem)
 
         for base_attr in self.base_elements:
             # check if the base attribute is already processed
