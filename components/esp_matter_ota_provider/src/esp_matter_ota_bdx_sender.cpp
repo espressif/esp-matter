@@ -105,6 +105,17 @@ void OtaBdxSender::HandleTransferSessionOutput(TransferSession::OutputEvent &eve
         break;
     }
     case TransferSession::OutputEventType::kInitReceived: {
+        // Only the requestor accepted by QueryImage may start the transfer
+        if (mExchangeCtx == nullptr || !mFabricIndex.HasValue() || !mNodeId.HasValue() ||
+                !mExchangeCtx->HasSessionHandle() ||
+                mExchangeCtx->GetSessionHandle()->GetFabricIndex() != mFabricIndex.Value() ||
+                !mExchangeCtx->GetSessionHandle()->IsSecureSession() ||
+                mExchangeCtx->GetSessionHandle()->AsSecureSession()->GetPeerNodeId() != mNodeId.Value()) {
+            ESP_LOGE(TAG, "BDX peer does not match authorized requestor");
+            LogErrorOnFailure(mTransfer.AbortTransfer(StatusCode::kUnknown));
+            Reset();
+            return;
+        }
         // TransferSession will automatically reject a transfer if there are no
         // common supported control modes. It will also default to the smaller
         // block size.
