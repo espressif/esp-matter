@@ -184,14 +184,15 @@ void EspOtaProvider::FetchImageDoneCallback(OTAQueryStatus status, const char *i
 {
     EspOtaProvider *provider = (EspOtaProvider *)arg;
     assert(provider);
+    // The requestor list needs the stack lock
+    DeviceLayer::PlatformMgr().LockChipStack();
     EspOtaRequestorEntry *requestor = provider->FindOtaRequestorEntry(provider->mPeerNodeId);
-    if (requestor && status == OTAQueryStatus::kUpdateAvailable) {
+    if (requestor && status == OTAQueryStatus::kUpdateAvailable && imageUrl && softwareVersionStr) {
         strncpy(requestor->mOtaImageUrl, imageUrl, sizeof(requestor->mOtaImageUrl) - 1);
         requestor->mOtaImageSize = imageSize;
         requestor->mSoftwareVersion = softwareVersion;
         strncpy(requestor->mSoftwareVersionString, softwareVersionStr, sizeof(requestor->mSoftwareVersionString) - 1);
     }
-    DeviceLayer::PlatformMgr().LockChipStack();
     provider->SendQueryImageResponse(status);
     DeviceLayer::PlatformMgr().UnlockChipStack();
 }
