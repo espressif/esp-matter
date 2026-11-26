@@ -64,7 +64,9 @@ esp_err_t OtaBdxSender::ParseOtaImageHeader(const uint8_t *header_buf, size_t he
         ESP_LOGE(TAG, "Invalid OTA image file identifier");
         return ESP_ERR_INVALID_ARG;
     }
-    if (prefix->total_size <= prefix->header_size + sizeof(ota_image_header_prefix_t)) {
+    // 64-bit sum, the 32-bit one can wrap
+    if (static_cast<uint64_t>(prefix->total_size) <=
+            static_cast<uint64_t>(prefix->header_size) + sizeof(ota_image_header_prefix_t)) {
         ESP_LOGE(TAG, "Invalid payload size");
         return ESP_ERR_INVALID_ARG;
     }
