@@ -112,7 +112,7 @@ void add_bounds_cb(cluster_t *cluster)
             }
             case LevelControl::Attributes::MaxLevel::Id: {
                 esp_matter_attr_val_t min_val = esp_matter_invalid(NULL);
-                uint8_t min = 1, max = UINT8_MAX;
+                uint8_t min = 1, max = 254;
                 if(cluster::get_attribute_value(cluster, LevelControl::Attributes::MinLevel::Id,
                                         &min_val) == ESP_OK)
                 {
@@ -124,7 +124,7 @@ void add_bounds_cb(cluster_t *cluster)
             case LevelControl::Attributes::OnLevel::Id: {
                 esp_matter_attr_val_t min_val = esp_matter_invalid(NULL);
                 esp_matter_attr_val_t max_val = esp_matter_invalid(NULL);
-                uint8_t min = 0, max = UINT8_MAX;
+                uint8_t min = 0, max = 254;
                 if(cluster::get_attribute_value(cluster, LevelControl::Attributes::MinLevel::Id,
                                         &min_val) == ESP_OK)
                 {
@@ -239,7 +239,7 @@ void add_bounds_cb(cluster_t *cluster)
                 break;
             }
             case ColorControl::Attributes::StartUpColorTemperatureMireds::Id: {
-                uint16_t min = 0, max = 65279;
+                uint16_t min = 1, max = 65279;
                 esp_matter::attribute::add_bounds(current_attribute, esp_matter_nullable_uint16(min), esp_matter_nullable_uint16(max));
                 break;
             }

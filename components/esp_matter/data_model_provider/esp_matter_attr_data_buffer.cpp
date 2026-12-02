@@ -4,8 +4,22 @@
 #include "support/CHIPMemString.h"
 #include "support/CodeUtils.h"
 
+#include <app/data-model/Decode.h>
+
 namespace esp_matter {
 namespace data_model {
+namespace {
+
+template <typename T>
+CHIP_ERROR decode_nullable_integer(chip::TLV::TLVReader &reader, T &storage)
+{
+    chip::app::DataModel::Nullable<T> value;
+    ReturnErrorOnFailure(chip::app::DataModel::Decode(reader, value));
+    storage = value.IsNull() ? chip::app::NumericAttributeTraits<T>::kNullValue : value.Value();
+    return CHIP_NO_ERROR;
+}
+
+} // namespace
 
 CHIP_ERROR attribute_data_decode_buffer::Decode(chip::TLV::TLVReader &reader)
 {
@@ -22,85 +36,45 @@ CHIP_ERROR attribute_data_decode_buffer::Decode(chip::TLV::TLVReader &reader)
     case ESP_MATTER_VAL_TYPE_NULLABLE_UINT8:
     case ESP_MATTER_VAL_TYPE_NULLABLE_ENUM8:
     case ESP_MATTER_VAL_TYPE_NULLABLE_BITMAP8:
-        if (reader.GetType() == chip::TLV::kTLVType_Null) {
-            chip::app::NumericAttributeTraits<uint8_t>::SetNull(m_attr_val.val.u8);
-            break;
-        }
-    // Fall through
+        return decode_nullable_integer(reader, m_attr_val.val.u8);
     case ESP_MATTER_VAL_TYPE_UINT8:
     case ESP_MATTER_VAL_TYPE_ENUM8:
     case ESP_MATTER_VAL_TYPE_BITMAP8:
-        ReturnErrorOnFailure(reader.Get(m_attr_val.val.u8));
-        break;
+        return reader.Get(m_attr_val.val.u8);
     case ESP_MATTER_VAL_TYPE_NULLABLE_UINT16:
     case ESP_MATTER_VAL_TYPE_NULLABLE_ENUM16:
     case ESP_MATTER_VAL_TYPE_NULLABLE_BITMAP16:
-        if (reader.GetType() == chip::TLV::kTLVType_Null) {
-            chip::app::NumericAttributeTraits<uint16_t>::SetNull(m_attr_val.val.u16);
-            break;
-        }
-    // Fall through
+        return decode_nullable_integer(reader, m_attr_val.val.u16);
     case ESP_MATTER_VAL_TYPE_UINT16:
     case ESP_MATTER_VAL_TYPE_ENUM16:
     case ESP_MATTER_VAL_TYPE_BITMAP16:
-        ReturnErrorOnFailure(reader.Get(m_attr_val.val.u16));
-        break;
+        return reader.Get(m_attr_val.val.u16);
     case ESP_MATTER_VAL_TYPE_NULLABLE_UINT32:
     case ESP_MATTER_VAL_TYPE_NULLABLE_BITMAP32:
-        if (reader.GetType() == chip::TLV::kTLVType_Null) {
-            chip::app::NumericAttributeTraits<uint32_t>::SetNull(m_attr_val.val.u32);
-            break;
-        }
-    // Fall through
+        return decode_nullable_integer(reader, m_attr_val.val.u32);
     case ESP_MATTER_VAL_TYPE_UINT32:
     case ESP_MATTER_VAL_TYPE_BITMAP32:
-        ReturnErrorOnFailure(reader.Get(m_attr_val.val.u32));
-        break;
+        return reader.Get(m_attr_val.val.u32);
     case ESP_MATTER_VAL_TYPE_NULLABLE_UINT64:
-        if (reader.GetType() == chip::TLV::kTLVType_Null) {
-            chip::app::NumericAttributeTraits<uint64_t>::SetNull(m_attr_val.val.u64);
-            break;
-        }
-    // Fall through
+        return decode_nullable_integer(reader, m_attr_val.val.u64);
     case ESP_MATTER_VAL_TYPE_UINT64:
-        ReturnErrorOnFailure(reader.Get(m_attr_val.val.u64));
-        break;
+        return reader.Get(m_attr_val.val.u64);
     case ESP_MATTER_VAL_TYPE_NULLABLE_INT8:
-        if (reader.GetType() == chip::TLV::kTLVType_Null) {
-            chip::app::NumericAttributeTraits<int8_t>::SetNull(m_attr_val.val.i8);
-            break;
-        }
-    // Fall through
+        return decode_nullable_integer(reader, m_attr_val.val.i8);
     case ESP_MATTER_VAL_TYPE_INT8:
-        ReturnErrorOnFailure(reader.Get(m_attr_val.val.i8));
-        break;
+        return reader.Get(m_attr_val.val.i8);
     case ESP_MATTER_VAL_TYPE_NULLABLE_INT16:
-        if (reader.GetType() == chip::TLV::kTLVType_Null) {
-            chip::app::NumericAttributeTraits<int16_t>::SetNull(m_attr_val.val.i16);
-            break;
-        }
-    // Fall through
+        return decode_nullable_integer(reader, m_attr_val.val.i16);
     case ESP_MATTER_VAL_TYPE_INT16:
-        ReturnErrorOnFailure(reader.Get(m_attr_val.val.i16));
-        break;
+        return reader.Get(m_attr_val.val.i16);
     case ESP_MATTER_VAL_TYPE_NULLABLE_INT32:
-        if (reader.GetType() == chip::TLV::kTLVType_Null) {
-            chip::app::NumericAttributeTraits<int32_t>::SetNull(m_attr_val.val.i32);
-            break;
-        }
-    // Fall through
+        return decode_nullable_integer(reader, m_attr_val.val.i32);
     case ESP_MATTER_VAL_TYPE_INT32:
-        ReturnErrorOnFailure(reader.Get(m_attr_val.val.i32));
-        break;
+        return reader.Get(m_attr_val.val.i32);
     case ESP_MATTER_VAL_TYPE_NULLABLE_INT64:
-        if (reader.GetType() == chip::TLV::kTLVType_Null) {
-            chip::app::NumericAttributeTraits<int64_t>::SetNull(m_attr_val.val.i64);
-            break;
-        }
-    // Fall through
+        return decode_nullable_integer(reader, m_attr_val.val.i64);
     case ESP_MATTER_VAL_TYPE_INT64:
-        ReturnErrorOnFailure(reader.Get(m_attr_val.val.i64));
-        break;
+        return reader.Get(m_attr_val.val.i64);
     case ESP_MATTER_VAL_TYPE_NULLABLE_FLOAT:
         if (reader.GetType() == chip::TLV::kTLVType_Null) {
             chip::app::NumericAttributeTraits<float>::SetNull(m_attr_val.val.f);
