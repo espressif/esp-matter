@@ -96,14 +96,17 @@ CHIP_ERROR attribute_data_decode_buffer::Decode(chip::TLV::TLVReader &reader)
         break;
     case ESP_MATTER_VAL_TYPE_CHAR_STRING:
     case ESP_MATTER_VAL_TYPE_LONG_CHAR_STRING: {
-        if (reader.GetType() == chip::TLV::kTLVType_Null) {
+        uint32_t max_len = (m_attr_val.type == ESP_MATTER_VAL_TYPE_CHAR_STRING) ? UINT8_MAX : UINT16_MAX;
+        if (reader.GetType() == chip::TLV::kTLVType_Null && m_attr_val.is_nullable()) {
             m_attr_val.val.a.b = nullptr;
-            m_attr_val.val.a.s = (m_attr_val.type == ESP_MATTER_VAL_TYPE_CHAR_STRING ? 0xFF : 0xFFFF);
+            m_attr_val.val.a.s = max_len;
             m_attr_val.val.a.t = m_attr_val.val.a.s;
             break;
         }
         uint32_t len = reader.GetLength();
-        if (len > 0xFF && m_attr_val.type == ESP_MATTER_VAL_TYPE_CHAR_STRING) {
+        // a.s is uint16_t; its max value (UINT8_MAX for short, UINT16_MAX for long) is reserved as
+        // the null sentinel, so reject any length that reaches it to avoid narrowing / sentinel collision.
+        if (len >= max_len) {
             return CHIP_ERROR_INVALID_ARGUMENT;
         }
         // The allocated buffer will be freed in destructor
@@ -118,14 +121,17 @@ CHIP_ERROR attribute_data_decode_buffer::Decode(chip::TLV::TLVReader &reader)
     }
     case ESP_MATTER_VAL_TYPE_OCTET_STRING:
     case ESP_MATTER_VAL_TYPE_LONG_OCTET_STRING: {
-        if (reader.GetType() == chip::TLV::kTLVType_Null) {
+        uint32_t max_len = (m_attr_val.type == ESP_MATTER_VAL_TYPE_OCTET_STRING) ? UINT8_MAX : UINT16_MAX;
+        if (reader.GetType() == chip::TLV::kTLVType_Null && m_attr_val.is_nullable()) {
             m_attr_val.val.a.b = nullptr;
-            m_attr_val.val.a.s = (m_attr_val.type == ESP_MATTER_VAL_TYPE_OCTET_STRING ? 0xFF : 0xFFFF);
+            m_attr_val.val.a.s = max_len;
             m_attr_val.val.a.t = m_attr_val.val.a.s;
             break;
         }
         uint32_t len = reader.GetLength();
-        if (len > 0xFF && m_attr_val.type == ESP_MATTER_VAL_TYPE_OCTET_STRING) {
+        // a.s is uint16_t; its max value (UINT8_MAX for short, UINT16_MAX for long) is reserved as
+        // the null sentinel, so reject any length that reaches it to avoid narrowing / sentinel collision.
+        if (len >= max_len) {
             return CHIP_ERROR_INVALID_ARGUMENT;
         }
         // The allocated buffer will be freed in destructor
