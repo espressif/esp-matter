@@ -490,6 +490,7 @@ class Cluster(BaseCluster):
         self.is_migrated_cluster = False
         self.skip_command_cb = False
         self.optional_choice = None
+        self.atomic_write_attributes = []  # XML elements of attributes that use atomic writes
 
     def get_callback_functions(self):
         """Get the callback functions for the cluster"""

@@ -145,6 +145,8 @@ esp_err_t add(cluster_t *cluster, config_t *config)
     attribute::create_schedule_types(cluster, NULL, 0, 0);
     attribute::create_schedules(cluster, NULL, 0, 0);
     command::create_set_active_schedule_request(cluster);
+    command::create_atomic_response(cluster);
+    command::create_atomic_request(cluster);
 
     return ESP_OK;
 }
@@ -166,6 +168,8 @@ esp_err_t add(cluster_t *cluster, config_t *config)
     attribute::create_preset_types(cluster, NULL, 0, 0);
     attribute::create_presets(cluster, NULL, 0, 0);
     command::create_set_active_preset_request(cluster);
+    command::create_atomic_response(cluster);
+    command::create_atomic_request(cluster);
 
     return ESP_OK;
 }
@@ -580,6 +584,20 @@ command_t *create_remove_thermostat_suggestion(cluster_t *cluster)
     uint32_t feature_map = get_feature_map_value(cluster);
     VerifyOrReturnValue(has_feature(thermostat_suggestions), NULL);
     return esp_matter::command::create(cluster, RemoveThermostatSuggestion::Id, COMMAND_FLAG_ACCEPTED, NULL);
+}
+
+command_t *create_atomic_response(cluster_t *cluster)
+{
+    uint32_t feature_map = get_feature_map_value(cluster);
+    VerifyOrReturnValue(((has_feature(presets)) || (has_feature(matter_schedule_configuration))), NULL);
+    return esp_matter::command::create(cluster, AtomicResponse::Id, COMMAND_FLAG_GENERATED, NULL);
+}
+
+command_t *create_atomic_request(cluster_t *cluster)
+{
+    uint32_t feature_map = get_feature_map_value(cluster);
+    VerifyOrReturnValue(((has_feature(presets)) || (has_feature(matter_schedule_configuration))), NULL);
+    return esp_matter::command::create(cluster, AtomicRequest::Id, COMMAND_FLAG_ACCEPTED, NULL);
 }
 
 } /* command */
