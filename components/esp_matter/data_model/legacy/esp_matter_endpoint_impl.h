@@ -99,6 +99,8 @@
 #define ESP_MATTER_THERMOSTAT_DEVICE_TYPE_VERSION 7
 #define ESP_MATTER_AIR_QUALITY_SENSOR_DEVICE_TYPE_ID 0x002C
 #define ESP_MATTER_AIR_QUALITY_SENSOR_DEVICE_TYPE_VERSION 1
+#define ESP_MATTER_HUMIDITY_CONDITIONER_DEVICE_TYPE_ID 0x007D
+#define ESP_MATTER_HUMIDITY_CONDITIONER_DEVICE_TYPE_VERSION 1
 #define ESP_MATTER_AIR_PURIFIER_DEVICE_TYPE_ID 0x002D
 #define ESP_MATTER_AIR_PURIFIER_DEVICE_TYPE_VERSION 3
 #define ESP_MATTER_DOOR_LOCK_DEVICE_TYPE_ID 0x000A
@@ -762,6 +764,18 @@ uint8_t get_device_type_version();
 endpoint_t *create(node_t *node, config_t *config, uint8_t flags, void *priv_data);
 esp_err_t add(endpoint_t *endpoint, config_t *config);
 } /** room air conditioner **/
+
+namespace humidity_conditioner {
+typedef struct config : app_base_config {
+    cluster::on_off::config_t on_off;
+    cluster::humidistat::config_t humidistat;
+} config_t;
+
+uint32_t get_device_type_id();
+uint8_t get_device_type_version();
+endpoint_t *create(node_t *node, config_t *config, uint8_t flags, void *priv_data);
+esp_err_t add(endpoint_t *endpoint, config_t *config);
+} /* humidity_conditioner */
 
 namespace temperature_controlled_cabinet {
 typedef struct config {

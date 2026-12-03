@@ -489,6 +489,25 @@ attribute_t *create_airflow_direction(cluster_t *cluster, uint8_t value);
 } /* attribute */
 } /* fan_control */
 
+namespace humidistat {
+namespace attribute {
+attribute_t *create_supported_modes(cluster_t *cluster, uint8_t *value, uint16_t length, uint16_t count);
+attribute_t *create_mode(cluster_t *cluster, uint8_t value);
+attribute_t *create_system_state(cluster_t *cluster, uint8_t value);
+attribute_t *create_user_setpoint(cluster_t *cluster, uint8_t value);
+attribute_t *create_min_setpoint(cluster_t *cluster, uint8_t value);
+attribute_t *create_max_setpoint(cluster_t *cluster, uint8_t value);
+attribute_t *create_step(cluster_t *cluster, uint8_t value);
+attribute_t *create_target_setpoint(cluster_t *cluster, uint8_t value);
+attribute_t *create_mist_type(cluster_t *cluster, nullable<uint8_t> value);
+attribute_t *create_continuous(cluster_t *cluster, bool value);
+attribute_t *create_sleep(cluster_t *cluster, bool value);
+attribute_t *create_optimal(cluster_t *cluster, bool value);
+attribute_t *create_cond_pump_enabled(cluster_t *cluster, bool value);
+attribute_t *create_cond_run_count(cluster_t *cluster, uint16_t value);
+} /* attribute */
+} /* humidistat */
+
 namespace thermostat {
 const uint8_t k_max_active_preset_handle = 16u;
 const uint8_t k_max_active_schedule_handle = 16u;

@@ -113,6 +113,10 @@ class TestOptionalAttributes(MatterBaseTest):
         Clusters.RelativeHumidityMeasurement: [
             Clusters.RelativeHumidityMeasurement.Attributes.Tolerance,
         ],
+        Clusters.Humidistat: [
+            Clusters.Humidistat.Attributes.Sleep,
+            Clusters.Humidistat.Attributes.TargetSetpoint,
+        ],
     }
 
     # Add EndpointUniqueId dynamically if it exists

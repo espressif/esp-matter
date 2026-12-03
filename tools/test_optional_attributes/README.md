@@ -61,6 +61,7 @@ The scripts check for optional attributes in:
 -   Electrical Power Measurement
 -   Ethernet Network Diagnostics
 -   General Diagnostics
+-   Humidistat
 -   Occupancy Sensing
 -   Resource Monitoring
 -   Software Diagnostics

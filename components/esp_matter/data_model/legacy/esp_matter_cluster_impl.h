@@ -321,6 +321,24 @@ typedef struct config {
 cluster_t *create(endpoint_t *endpoint, config_t *config, uint8_t flags);
 } /* fan_control */
 
+namespace humidistat {
+typedef struct config {
+    uint8_t mode;
+    uint8_t system_state;
+    struct {
+        feature::humidifier::config_t humidifier;
+        feature::continuous::config_t continuous;
+        feature::sensor::config_t sensor;
+        feature::optimal::config_t optimal;
+        feature::cond_pump::config_t cond_pump;
+    } features;
+    uint32_t feature_flags;
+    config() : mode(0), system_state(0), feature_flags(0) {}
+} config_t;
+
+cluster_t *create(endpoint_t *endpoint, config_t *config, uint8_t flags);
+} /* humidistat */
+
 namespace thermostat {
 typedef struct config {
     nullable<int16_t> local_temperature;

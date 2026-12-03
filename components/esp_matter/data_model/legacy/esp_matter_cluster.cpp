@@ -1303,6 +1303,87 @@ cluster_t *create(endpoint_t *endpoint, config_t *config, uint8_t flags)
 }
 } /* fan_control */
 
+namespace humidistat {
+const function_generic_t *function_list = NULL;
+const int function_flags = CLUSTER_FLAG_NONE;
+
+cluster_t *create(endpoint_t *endpoint, config_t *config, uint8_t flags)
+{
+    cluster_t *cluster = cluster::create(endpoint, chip::app::Clusters::Humidistat::Id, flags);
+    VerifyOrReturnValue(cluster, NULL, ESP_LOGE(TAG, "Could not create cluster. cluster_id: 0x%08" PRIX32, chip::app::Clusters::Humidistat::Id));
+
+    if (flags & CLUSTER_FLAG_SERVER) {
+        VerifyOrReturnValue(config != NULL, ABORT_CLUSTER_CREATE(cluster));
+        static const auto plugin_server_init_cb = CALL_ONCE(MatterHumidistatPluginServerInitCallback);
+        set_plugin_server_init_callback(cluster, plugin_server_init_cb);
+        add_function_list(cluster, function_list, function_flags);
+
+        /* Attributes managed internally */
+        global::attribute::create_feature_map(cluster, config->feature_flags);
+
+        /* Attributes not managed internally */
+        global::attribute::create_cluster_revision(cluster, cluster_revision);
+
+        attribute::create_mode(cluster, config->mode);
+        attribute::create_system_state(cluster, config->system_state);
+        attribute::create_supported_modes(cluster, NULL, 0, 0);
+
+        /* Features */
+        VALIDATE_FEATURES_AT_LEAST_ONE("Humidifier,Dehumidifier",
+                                       feature::humidifier::get_id(), feature::dehumidifier::get_id());
+        // Add the base features first: the dependent features check for them.
+        if (has(feature::humidifier::get_id())) {
+            VALIDATE_FEATURES_AT_LEAST_ONE("WarmMist,ColdMist",
+                                           feature::warm_mist::get_id(), feature::cold_mist::get_id());
+            VerifyOrReturnValue(feature::humidifier::add(cluster, &(config->features.humidifier)) == ESP_OK,
+                                ABORT_CLUSTER_CREATE(cluster));
+        }
+        if (has(feature::dehumidifier::get_id())) {
+            VerifyOrReturnValue(feature::dehumidifier::add(cluster) == ESP_OK, ABORT_CLUSTER_CREATE(cluster));
+        }
+        if (has(feature::sensor::get_id())) {
+            VerifyOrReturnValue(feature::sensor::add(cluster, &(config->features.sensor)) == ESP_OK,
+                                ABORT_CLUSTER_CREATE(cluster));
+        }
+        if (has(feature::continuous::get_id())) {
+            VerifyOrReturnValue(feature::continuous::add(cluster, &(config->features.continuous)) == ESP_OK,
+                                ABORT_CLUSTER_CREATE(cluster));
+        }
+        if (has(feature::warm_mist::get_id())) {
+            VerifyOrReturnValue(feature::warm_mist::add(cluster) == ESP_OK, ABORT_CLUSTER_CREATE(cluster));
+        }
+        if (has(feature::cold_mist::get_id())) {
+            VerifyOrReturnValue(feature::cold_mist::add(cluster) == ESP_OK, ABORT_CLUSTER_CREATE(cluster));
+        }
+        if (has(feature::fan_auto::get_id())) {
+            VerifyOrReturnValue(feature::fan_auto::add(cluster) == ESP_OK, ABORT_CLUSTER_CREATE(cluster));
+        }
+        if (has(feature::fan_only::get_id())) {
+            VerifyOrReturnValue(feature::fan_only::add(cluster) == ESP_OK, ABORT_CLUSTER_CREATE(cluster));
+        }
+        if (has(feature::optimal::get_id())) {
+            VerifyOrReturnValue(feature::optimal::add(cluster, &(config->features.optimal)) == ESP_OK,
+                                ABORT_CLUSTER_CREATE(cluster));
+        }
+        if (has(feature::cond_pump::get_id())) {
+            VerifyOrReturnValue(feature::cond_pump::add(cluster, &(config->features.cond_pump)) == ESP_OK,
+                                ABORT_CLUSTER_CREATE(cluster));
+        }
+
+        command::create_set_settings(cluster);
+
+        cluster::set_init_and_shutdown_callbacks(cluster, ESPMatterHumidistatClusterServerInitCallback,
+                                                 ESPMatterHumidistatClusterServerShutdownCallback);
+    }
+
+    if (flags & CLUSTER_FLAG_CLIENT) {
+        create_default_binding_cluster(endpoint);
+    }
+
+    return cluster;
+}
+} /* humidistat */
+
 namespace thermostat {
 const function_generic_t function_list[] = {
     (function_generic_t)emberAfThermostatClusterServerInitCallback,

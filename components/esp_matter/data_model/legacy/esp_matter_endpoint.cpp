@@ -1292,6 +1292,40 @@ esp_err_t add(endpoint_t *endpoint, config_t *config)
 }
 } /** room_air_conditioner **/
 
+namespace humidity_conditioner {
+uint32_t get_device_type_id()
+{
+    return ESP_MATTER_HUMIDITY_CONDITIONER_DEVICE_TYPE_ID;
+}
+
+uint8_t get_device_type_version()
+{
+    return ESP_MATTER_HUMIDITY_CONDITIONER_DEVICE_TYPE_VERSION;
+}
+
+endpoint_t *create(node_t *node, config_t *config, uint8_t flags, void *priv_data)
+{
+    return common::create<config_t>(node, config, flags, priv_data, add);
+}
+
+esp_err_t add(endpoint_t *endpoint, config_t *config)
+{
+    esp_err_t err = add_device_type(endpoint, get_device_type_id(), get_device_type_version());
+    VerifyOrReturnError(err == ESP_OK, err);
+
+    identify::create(endpoint, &(config->identify), CLUSTER_FLAG_SERVER);
+    cluster_t *on_off_cluster = on_off::create(endpoint, &(config->on_off), CLUSTER_FLAG_SERVER);
+    VerifyOrReturnError(on_off_cluster != nullptr, ESP_FAIL);
+    on_off::feature::dead_front_behavior::add(on_off_cluster);
+    on_off::command::create_on(on_off_cluster);
+    on_off::command::create_toggle(on_off_cluster);
+    cluster_t *humidistat_cluster = humidistat::create(endpoint, &(config->humidistat), CLUSTER_FLAG_SERVER);
+    VerifyOrReturnError(humidistat_cluster != nullptr, ESP_FAIL);
+
+    return ESP_OK;
+}
+} /* humidity_conditioner */
+
 namespace temperature_controlled_cabinet {
 
 uint32_t get_device_type_id()
