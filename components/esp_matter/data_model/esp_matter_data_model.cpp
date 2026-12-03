@@ -903,6 +903,7 @@ esp_err_t get_val(uint16_t endpoint_id, uint32_t cluster_id, uint32_t attribute_
     VerifyOrReturnValue(reportBuilder.Init(&writer) == CHIP_NO_ERROR, ESP_FAIL);
 
     chip::Access::SubjectDescriptor subjectDescriptor;
+    subjectDescriptor.authMode = chip::Access::AuthMode::kInternalDeviceAccess;
     auto concrete_path = chip::app::ConcreteAttributePath(endpoint_id, cluster_id, attribute_id);
     chip::DataVersion version = chip::DataVersion();
     chip::app::AttributeValueEncoder encoder(reportBuilder, subjectDescriptor, concrete_path, version);
@@ -1009,6 +1010,7 @@ static esp_err_t set_val_via_write_attribute(uint16_t endpoint_id, uint32_t clus
     VerifyOrReturnError(reader.Next() == CHIP_NO_ERROR, ESP_FAIL);
 
     chip::Access::SubjectDescriptor subjectDescriptor;
+    subjectDescriptor.authMode = chip::Access::AuthMode::kInternalDeviceAccess;
     chip::app::ConcreteDataAttributePath data_path(endpoint_id, cluster_id, attribute_id);
     chip::app::DataModel::WriteAttributeRequest request(data_path, subjectDescriptor);
     chip::app::AttributeValueDecoder decoder(reader, subjectDescriptor);
