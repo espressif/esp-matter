@@ -66,7 +66,10 @@ def firmware_build() {
     echo "CONFIG_ENABLE_ESP32_DEVICE_INSTANCE_INFO_PROVIDER=y" >> sdkconfig.defaults
     echo "CONFIG_SEC_CERT_DAC_PROVIDER=y" >> sdkconfig.defaults
     echo "CONFIG_ESP_SECURE_CERT_DS_PERIPHERAL=n" >> sdkconfig.defaults
-    echo "CONFIG_ENABLE_OTA_REQUESTOR=y" >> sdkconfig.defaults
+    # OTA_SUPPORTED is set by the Jenkinsfile.
+    if [ "${OTA_SUPPORTED:-true}" = "true" ]; then
+        echo "CONFIG_ENABLE_OTA_REQUESTOR=y" >> sdkconfig.defaults
+    fi
     echo "CONFIG_ESP_COREDUMP_ENABLE_TO_UART=y" >> sdkconfig.defaults
     echo "CONFIG_FACTORY_DEVICE_INSTANCE_INFO_PROVIDER=y" >> sdkconfig.defaults
     echo "CONFIG_ENABLE_MEMORY_PROFILING=y" >> sdkconfig.defaults
@@ -85,6 +88,10 @@ def firmware_build() {
         echo 'CONFIG_SECURE_BOOT_SIGNING_KEY="secure_boot_signing_key.pem"' >> sdkconfig.defaults
         echo "CONFIG_SECURE_FLASH_ENC_ENABLED=y" >> sdkconfig.defaults
         echo "CONFIG_SECURE_FLASH_ENCRYPTION_MODE_RELEASE=y" >> sdkconfig.defaults
+        # Flash encryption also enables NVS encryption. Keep its keys in the nvs_keys
+        # partition: on chips with an HMAC peripheral (e.g. ESP32-C3), IDF v6.0 defaults
+        # to the HMAC scheme, which fails to build until an eFuse key ID is configured.
+        echo "CONFIG_NVS_SEC_KEY_PROTECT_USING_FLASH_ENC=y" >> sdkconfig.defaults
         # Trim NimBLE features the Matter accessory (BLE peripheral / GATT server)
         # does not use. Reclaims ~64KB of flash so the signed secure variant fits
         # the OTA partition (verified on esp32c3: app 0x1d1000, 3% free).

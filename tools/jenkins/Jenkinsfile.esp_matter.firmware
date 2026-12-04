@@ -69,19 +69,29 @@ pipeline {
                     script {
                         def esp_matter = load "${WORKSPACE}/tools/jenkins/esp_matter.groovy"
 
+                        // Single app partition, so not OTA-able.
+                        def non_ota_products = ['all_device_types_app']
+                        def secure_boot_products = ['light']
+
+                        def ota_supported = !(params.product in non_ota_products)
+                        // Used by firmware_build().
+                        env.OTA_SUPPORTED = ota_supported ? 'true' : 'false'
+
                         env.FIRMWARE_TYPE = "Evaluation"
                         esp_matter.firmware_build()
                         esp_matter.firmware_build_save()
 
-                        env.FIRMWARE_TYPE = "OTA"
-                        esp_matter.firmware_build()
-                        esp_matter.firmware_build_save()
+                        if (ota_supported) {
+                            env.FIRMWARE_TYPE = "OTA"
+                            esp_matter.firmware_build()
+                            esp_matter.firmware_build_save()
+                        }
 
                         // Secure boot v2 + flash encryption (release mode) firmware,
                         // for setup automation and release testing.
                         // Uses a fixed signing key (Jenkins secret-file credential) so
                         // daily OTA builds stay compatible with already-provisioned boards.
-                        if (params.product in ['all_device_types_app', 'light']) {
+                        if (params.product in secure_boot_products) {
                             withCredentials([file(credentialsId: 'esp_matter_secure_boot_signing_key', variable: 'SECURE_BOOT_KEY')]) {
                                 env.FIRMWARE_TYPE = "SecureBoot"
                                 esp_matter.firmware_build()
@@ -89,9 +99,11 @@ pipeline {
 
                                 // Same source + signing key, version bumped by 1, so it
                                 // can be OTA'd onto a device running the SecureBoot build.
-                                env.FIRMWARE_TYPE = "SecureBootOTA"
-                                esp_matter.firmware_build()
-                                esp_matter.firmware_build_save()
+                                if (ota_supported) {
+                                    env.FIRMWARE_TYPE = "SecureBootOTA"
+                                    esp_matter.firmware_build()
+                                    esp_matter.firmware_build_save()
+                                }
                             }
                         }
 
