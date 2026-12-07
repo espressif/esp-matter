@@ -25,6 +25,8 @@ uint8_t get_ember_attr_type_from_val_type(esp_matter_val_type_t val_type)
     case ESP_MATTER_VAL_TYPE_FLOAT:
     case ESP_MATTER_VAL_TYPE_NULLABLE_FLOAT:
         return ZCL_SINGLE_ATTRIBUTE_TYPE;
+    case ESP_MATTER_VAL_TYPE_ARRAY:
+        return ZCL_ARRAY_ATTRIBUTE_TYPE;
     case ESP_MATTER_VAL_TYPE_OCTET_STRING:
         return ZCL_OCTET_STRING_ATTRIBUTE_TYPE;
     case ESP_MATTER_VAL_TYPE_CHAR_STRING:
