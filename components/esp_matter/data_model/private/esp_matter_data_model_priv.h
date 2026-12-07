@@ -181,6 +181,8 @@ esp_err_t get_val_internal(attribute_t *attribute, esp_matter_attr_val_t *val);
 esp_err_t execute_callback(callback_type_t type, uint16_t endpoint_id, uint32_t cluster_id,
                            uint32_t attribute_id, esp_matter_attr_val_t *val);
 
+inline constexpr esp_err_t k_value_out_of_bounds = 0x10001;
+
 /** Set the attribute value in the esp-matter storage
  *
  * @param[in] attribute Attribute handle.
@@ -188,6 +190,7 @@ esp_err_t execute_callback(callback_type_t type, uint16_t endpoint_id, uint32_t 
  * @param[in] call_callbacks Whether to call attribute change pre/post callbacks.
  *
  * @return ESP_OK on success.
+ * @return k_value_out_of_bounds when the value is outside the attribute bounds.
  * @return error in case of failure.
  */
 esp_err_t set_val_internal(attribute_t *attribute, esp_matter_attr_val_t *val, bool call_callbacks = true);
