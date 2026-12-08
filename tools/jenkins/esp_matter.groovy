@@ -156,6 +156,10 @@ def firmware_build_save() {
     # json
     cp build/project_description.json ${PACKAGE_FIRMWARE_PATH}/build/project_description.json
     cp build/flasher_args.json ${PACKAGE_FIRMWARE_PATH}/build/flasher_args.json
+    # Device types supported by all_device_types_app: the names in device_type_list.
+    if [ -f main/device_types.h ]; then
+        cp main/device_types.h ${PACKAGE_FIRMWARE_PATH}/device_types.h
+    fi
 
     '''
 }
