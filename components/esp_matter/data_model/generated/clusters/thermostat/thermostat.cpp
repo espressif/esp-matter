@@ -93,6 +93,17 @@ static esp_err_t esp_matter_command_callback_remove_thermostat_suggestion(const 
     return ESP_OK;
 }
 
+static esp_err_t esp_matter_command_callback_atomic_request(const ConcreteCommandPath &command_path, TLVReader &tlv_data,
+                                                            void *opaque_ptr)
+{
+    chip::app::Clusters::Thermostat::Commands::AtomicRequest::DecodableType command_data;
+    CHIP_ERROR error = Decode(tlv_data, command_data);
+    if (error == CHIP_NO_ERROR) {
+        emberAfThermostatClusterAtomicRequestCallback((CommandHandler *)opaque_ptr, command_path, command_data);
+    }
+    return ESP_OK;
+}
+
 namespace esp_matter {
 namespace cluster {
 namespace thermostat {
@@ -203,6 +214,8 @@ esp_err_t add(cluster_t *cluster, config_t *config)
     attribute::create_schedule_types(cluster, NULL, 0, 0);
     attribute::create_schedules(cluster, NULL, 0, 0);
     command::create_set_active_schedule_request(cluster);
+    command::create_atomic_response(cluster);
+    command::create_atomic_request(cluster);
 
     return ESP_OK;
 }
@@ -223,6 +236,8 @@ esp_err_t add(cluster_t *cluster)
     attribute::create_active_preset_handle(cluster, NULL, 0);
     attribute::create_presets(cluster, NULL, 0, 0);
     command::create_set_active_preset_request(cluster);
+    command::create_atomic_response(cluster);
+    command::create_atomic_request(cluster);
 
     return ESP_OK;
 }
@@ -622,6 +637,20 @@ command_t *create_remove_thermostat_suggestion(cluster_t *cluster)
     uint32_t feature_map = get_feature_map_value(cluster);
     VerifyOrReturnValue(has_feature(thermostat_suggestions), NULL);
     return esp_matter::command::create(cluster, RemoveThermostatSuggestion::Id, COMMAND_FLAG_ACCEPTED, esp_matter_command_callback_remove_thermostat_suggestion);
+}
+
+command_t *create_atomic_response(cluster_t *cluster)
+{
+    uint32_t feature_map = get_feature_map_value(cluster);
+    VerifyOrReturnValue(((has_feature(presets)) || (has_feature(matter_schedule_configuration))), NULL);
+    return esp_matter::command::create(cluster, AtomicResponse::Id, COMMAND_FLAG_GENERATED, NULL);
+}
+
+command_t *create_atomic_request(cluster_t *cluster)
+{
+    uint32_t feature_map = get_feature_map_value(cluster);
+    VerifyOrReturnValue(((has_feature(presets)) || (has_feature(matter_schedule_configuration))), NULL);
+    return esp_matter::command::create(cluster, AtomicRequest::Id, COMMAND_FLAG_ACCEPTED, esp_matter_command_callback_atomic_request);
 }
 
 } /* command */

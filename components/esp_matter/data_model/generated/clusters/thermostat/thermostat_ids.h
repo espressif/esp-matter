@@ -258,6 +258,12 @@ inline constexpr uint32_t Id = 0x07;
 namespace RemoveThermostatSuggestion {
 inline constexpr uint32_t Id = 0x08;
 } /* RemoveThermostatSuggestion */
+namespace AtomicResponse {
+inline constexpr uint32_t Id = 0xFD;
+} /* AtomicResponse */
+namespace AtomicRequest {
+inline constexpr uint32_t Id = 0xFE;
+} /* AtomicRequest */
 } /* command */
 
 } /* thermostat */

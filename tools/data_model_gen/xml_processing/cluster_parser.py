@@ -11,6 +11,7 @@
 # WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 # See the License for the specific language governing permissions and
 # limitations under the License.
+import copy
 import logging
 import xml.etree.ElementTree as ET
 from xml.etree.ElementTree import Element
@@ -28,10 +29,16 @@ from utils.overrides import should_skip_cluster_command_callbacks
 
 logger = logging.getLogger(__name__)
 DUMMY_CLUSTER_ID = hex(0xFFFF)
+# Global commands supported by a cluster that has attributes using atomic writes
+ATOMIC_WRITE_COMMANDS = ("AtomicRequest", "AtomicResponse")
 
 
 class ClusterParser:
     """Class for parsing cluster data"""
+
+    def __init__(self, global_elements: dict = None):
+        """:param global_elements: Elements from globals/*.xml, by tag and name."""
+        self.global_commands = (global_elements or {}).get("command", {})
 
     def parse(
         self,
@@ -185,7 +192,39 @@ class ClusterParser:
             allowed_command_ids,
             base_commands,
         )
-        command_parser.parse(root)
+        command_parser.parse(root, self._get_global_commands(cluster))
+
+    def _get_global_commands(self, cluster):
+        """Global commands the cluster supports.
+
+        The atomic write commands have a "described" conformance in globals/Commands.xml,
+        so they take the conformance of the cluster's attributes that use atomic writes.
+        """
+        conforms = [
+            attr.find("mandatoryConform") for attr in cluster.atomic_write_attributes
+        ]
+        conforms = [conform for conform in conforms if conform is not None]
+        if not conforms:
+            return []
+        conformance = ET.Element("mandatoryConform")
+        # No condition when one of the attributes is mandatory without a condition
+        if all(len(conform) for conform in conforms):
+            or_term = ET.SubElement(conformance, "orTerm")
+            for conform in conforms:
+                term = (
+                    or_term if len(conform) == 1 else ET.SubElement(or_term, "andTerm")
+                )
+                term.extend(conform)
+        commands = []
+        for name in ATOMIC_WRITE_COMMANDS:
+            if name not in self.global_commands:
+                continue
+            command = copy.deepcopy(self.global_commands[name])
+            for old in [child for child in command if child.tag.endswith("Conform")]:
+                command.remove(old)
+            command.append(conformance)
+            commands.append(command)
+        return commands
 
     def _parse_events(self, cluster, feature_map, root, context, base_cluster):
         allowed_event_ids = context.get_allowed_events(cluster.id)
