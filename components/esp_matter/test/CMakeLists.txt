@@ -16,7 +16,9 @@ list(APPEND srcs_list "attribute_helpers.cpp")
 list(APPEND srcs_list "client_basic.cpp")
 list(APPEND srcs_list "client_binding.cpp")
 list(APPEND srcs_list "client_local.cpp")
+list(APPEND srcs_list "groupcast_features.cpp")
 list(APPEND srcs_list "$ENV{ESP_MATTER_PATH}/connectedhomeip/connectedhomeip/src/app/server-cluster/testing/EmptyProvider.cpp")
+list(APPEND srcs_list "$ENV{ESP_MATTER_PATH}/connectedhomeip/connectedhomeip/src/app/data-model-provider/tests/ReadTesting.cpp")
 
 idf_component_register(SRCS ${srcs_list}
                        INCLUDE_DIRS "."

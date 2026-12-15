@@ -227,6 +227,9 @@ cluster_t *create(endpoint_t *endpoint, config_t *config, uint8_t flags)
         global::attribute::create_cluster_revision(cluster, cluster_revision);
         cluster::set_init_and_shutdown_callbacks(cluster, ESPMatterBindingClusterServerInitCallback,
                                                  ESPMatterBindingClusterServerShutdownCallback);
+
+        /* Root node GroupcastSenderCond: a Binding server requires the Groupcast Sender feature */
+        enable_root_groupcast_sender();
     }
     return cluster;
 }

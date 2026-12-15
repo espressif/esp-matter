@@ -134,6 +134,11 @@ cluster_t *create(endpoint_t *endpoint, config_t *config, uint8_t flags)
         cluster::set_init_and_shutdown_callbacks(cluster, {{ cluster.get_cluster_init_callback() }},
                                                  {{ cluster.get_cluster_shutdown_callback() }});
         {% endif %}
+        {% if cluster.name == "Binding" %}
+
+        /* Root node GroupcastSenderCond: a Binding server requires the Groupcast Sender feature */
+        enable_root_groupcast_sender();
+        {% endif %}
     }
 {{ guard_close(cluster) }}
     {% if cluster.role == "application" and not cluster.is_derived_cluster and not cluster.name == "Binding" %}

@@ -136,3 +136,17 @@ def test_event_info(dut: Dut) -> None:
 def test_ota_provider(dut: Dut) -> None:
     # The HTTPS cases do TLS handshakes with a server on the device itself
     run_group(dut, "ota_provider", timeout=300)
+
+
+@pytest.mark.host_test
+@pytest.mark.emu
+@pytest.mark.esp32c3
+def test_groupcast_sender(dut: Dut) -> None:
+    run_group(dut, "groupcast_sender")
+
+
+@pytest.mark.host_test
+@pytest.mark.emu
+@pytest.mark.esp32c3
+def test_groupcast_listener(dut: Dut) -> None:
+    run_group(dut, "groupcast_listener")

@@ -121,6 +121,14 @@ esp_err_t update_feature_map(cluster_t *cluster, uint32_t value);
  */
 uint32_t get_feature_map_value(cluster_t *cluster);
 
+/** Enable the Groupcast Sender feature on the root node
+ *
+ * Root node GroupcastSenderCond: Sender is mandatory when any endpoint has a Binding server.
+ * Called by binding::create(). Does nothing if the root node has no Groupcast cluster
+ * or once esp_matter::start() has run, since the Groupcast server takes its features at start.
+ */
+void enable_root_groupcast_sender();
+
 /** Abort cluster creation
  *
  * Used in cluster::create(): if the cluster could not be fully set up, this destroys the cluster
