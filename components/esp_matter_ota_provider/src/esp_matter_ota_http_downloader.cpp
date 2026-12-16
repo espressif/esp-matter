@@ -50,7 +50,12 @@ static esp_err_t _http_handle_response_code(esp_http_client_handle_t http_client
             return err;
         }
     } else if (status_code == HttpStatus_Unauthorized) {
-        esp_http_client_add_auth(http_client);
+        if (esp_http_client_get_transport_type(http_client) == HTTP_TRANSPORT_OVER_SSL) {
+            esp_http_client_add_auth(http_client);
+        } else {
+            ESP_LOGE(TAG, "Refusing to send credentials over insecure transport");
+            return ESP_FAIL;
+        }
     } else if (status_code == HttpStatus_NotFound || status_code == HttpStatus_Forbidden) {
         ESP_LOGE(TAG, "File not found(%d)", status_code);
         return ESP_FAIL;
@@ -88,6 +93,11 @@ static esp_err_t _http_connect(esp_http_client_handle_t http_client)
          * is enabled
          */
         int post_len = esp_http_client_get_post_field(http_client, &post_data);
+        // Checked on every redirect too
+        if (esp_http_client_get_transport_type(http_client) != HTTP_TRANSPORT_OVER_SSL) {
+            ESP_LOGE(TAG, "OTA image URL is not https");
+            return ESP_FAIL;
+        }
         err = esp_http_client_open(http_client, post_len);
         if (err != ESP_OK) {
             ESP_LOGE(TAG, "Failed to open HTTP connection: %s", esp_err_to_name(err));

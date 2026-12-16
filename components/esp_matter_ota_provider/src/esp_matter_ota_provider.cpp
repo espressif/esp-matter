@@ -61,8 +61,9 @@ static void GetUpdateTokenString(const ByteSpan &token, char *buf, size_t bufSiz
         buf[0] = 0;
         return;
     }
-    for (size_t i = 0; i < (minLength / 2) - 1; ++i) {
-        snprintf(&buf[i * 2], bufSize, "%02X", tokenData[i]);
+    size_t maxBytes = std::min(token.size(), (bufSize - 1) / 2);
+    for (size_t i = 0; i < maxBytes; ++i) {
+        snprintf(&buf[i * 2], bufSize - (i * 2), "%02X", tokenData[i]);
     }
 }
 
@@ -102,6 +103,9 @@ void EspOtaProvider::SendQueryImageResponse(OTAQueryStatus status)
                 requestor->mHasNewVersion = true;
             }
             status = OTAQueryStatus::kNotAvailable;
+        } else if (!requestor->mOtaAllowed && status == OTAQueryStatus::kUpdateAvailable) {
+            // The one-time permission is used up
+            requestor->mOtaAllowedOnce = false;
         }
     } else {
         status = OTAQueryStatus::kNotAvailable;
@@ -180,14 +184,15 @@ void EspOtaProvider::FetchImageDoneCallback(OTAQueryStatus status, const char *i
 {
     EspOtaProvider *provider = (EspOtaProvider *)arg;
     assert(provider);
+    // The requestor list needs the stack lock
+    DeviceLayer::PlatformMgr().LockChipStack();
     EspOtaRequestorEntry *requestor = provider->FindOtaRequestorEntry(provider->mPeerNodeId);
-    if (requestor && status == OTAQueryStatus::kUpdateAvailable) {
+    if (requestor && status == OTAQueryStatus::kUpdateAvailable && imageUrl && softwareVersionStr) {
         strncpy(requestor->mOtaImageUrl, imageUrl, sizeof(requestor->mOtaImageUrl) - 1);
         requestor->mOtaImageSize = imageSize;
         requestor->mSoftwareVersion = softwareVersion;
         strncpy(requestor->mSoftwareVersionString, softwareVersionStr, sizeof(requestor->mSoftwareVersionString) - 1);
     }
-    DeviceLayer::PlatformMgr().LockChipStack();
     provider->SendQueryImageResponse(status);
     DeviceLayer::PlatformMgr().UnlockChipStack();
 }
@@ -240,7 +245,10 @@ void EspOtaProvider::HandleApplyUpdateRequest(app::CommandHandler *commandObj,
     char tokenBuf[kUpdateTokenStrLen] = {0};
     GetUpdateTokenString(commandData.updateToken, tokenBuf, kUpdateTokenStrLen);
     ESP_LOGD(TAG, "%s: token: %s, version: %" PRIu32, __FUNCTION__, tokenBuf, commandData.newVersion);
-    if (requestor && commandData.updateToken.data_equal(ByteSpan(requestor->mUpdateToken)) &&
+    // An all-zero stored token means none was issued
+    uint8_t zeroToken[kUpdateTokenLen] = {0};
+    if (requestor && memcmp(requestor->mUpdateToken, zeroToken, kUpdateTokenLen) != 0 &&
+            commandData.updateToken.data_equal(ByteSpan(requestor->mUpdateToken)) &&
             commandData.newVersion == requestor->mSoftwareVersion) {
         ApplyUpdateResponse::Type response;
         response.action = mUpdateAction;
@@ -271,11 +279,15 @@ void EspOtaProvider::HandleNotifyUpdateApplied(app::CommandHandler *commandObj,
     char tokenBuf[kUpdateTokenStrLen] = {0};
     GetUpdateTokenString(commandData.updateToken, tokenBuf, kUpdateTokenStrLen);
     ESP_LOGD(TAG, "%s: token: %s, version: %" PRIu32, __FUNCTION__, tokenBuf, commandData.softwareVersion);
-    if (requestor && commandData.updateToken.data_equal(ByteSpan(requestor->mUpdateToken)) &&
+    // An all-zero stored token means none was issued
+    uint8_t zeroToken[kUpdateTokenLen] = {0};
+    if (requestor && memcmp(requestor->mUpdateToken, zeroToken, kUpdateTokenLen) != 0 &&
+            commandData.updateToken.data_equal(ByteSpan(requestor->mUpdateToken)) &&
             commandData.softwareVersion == requestor->mSoftwareVersion) {
         commandObj->AddStatus(commandPath, Status::Success);
         // Finish OTA, set the set OtaAllowedOnce to false.
         requestor->mOtaAllowedOnce = false;
+        memset(requestor->mUpdateToken, 0, kUpdateTokenLen);
     } else {
         commandObj->AddStatus(commandPath, Status::InvalidCommand);
     }
@@ -339,7 +351,7 @@ esp_err_t EspOtaProvider::CreateOtaRequestorEntry(const chip::ScopedNodeId &node
         if (!entry) {
             return ESP_ERR_NO_MEM;
         }
-        memset(entry, 0, sizeof(EspOtaRequestorEntry));
+        *entry = EspOtaRequestorEntry();
         entry->mNodeId = nodeId;
         entry->mOtaAllowed = mOtaAllowedDefault;
         entry->mNext = mOtaRequestorList;
