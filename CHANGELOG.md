@@ -1,5 +1,20 @@
 # Changelog for esp_matter component registry
 
+## [1.6.1~1](https://components.espressif.com/components/espressif/esp_matter/versions/1.6.1~1)
+
+#### Bug Fixes
+
+- [ESP32] guard against NULL peer in NimBLE `SendWriteRequest`
+- [ESP32] bound reads of Wi-Fi station credentials
+- [SecureChannel] fix stale peer session parameters on reused CASE/PASE responders
+- [IM] preserve fabric index during chunked list write teardown
+- [door-lock-server] align SetCredential responses with the spec
+
+#### Features
+
+- Re-release based on Matter 1.6.1 with an updated connectedhomeip pin
+- connectedhomeip commit: 0ad0bef39fdf92c4c95a6b553c3fa91934417ef5
+
 ## [1.6.1](https://components.espressif.com/components/espressif/esp_matter/versions/1.6.1)
 
 #### Features
