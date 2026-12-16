@@ -100,15 +100,14 @@ static esp_err_t app_driver_light_apply_color_mode(led_indicator_handle_t handle
         if (err != ESP_OK) {
             return err;
         }
-        err |= app_driver_light_set_hue(handle, &val);
+        err = app_driver_light_set_hue(handle, &val);
 
         val = {};
-        err = attribute::get_val(light_endpoint_id, ColorControl::Id, CurrentSaturation::Id, &val);
+        err |= attribute::get_val(light_endpoint_id, ColorControl::Id, CurrentSaturation::Id, &val);
         if (err != ESP_OK) {
             return err;
         }
-        err |= app_driver_light_set_saturation(handle, &val);
-        return err;
+        return app_driver_light_set_saturation(handle, &val);
     }
     case ColorControl::ColorMode::kColorTemperature: {
         err = attribute::get_val(light_endpoint_id, ColorControl::Id, ColorTemperatureMireds::Id, &val);
@@ -131,10 +130,11 @@ static void app_driver_button_toggle_cb(void *arg, void *data)
     uint32_t cluster_id = OnOff::Id;
     uint32_t attribute_id = OnOff::Attributes::OnOff::Id;
 
-    attribute_t *attribute = attribute::get(endpoint_id, cluster_id, attribute_id);
-
-    esp_matter_attr_val_t val;
-    attribute::get_val(attribute, &val);
+    esp_matter_attr_val_t val = {};
+    if (attribute::get_val(endpoint_id, cluster_id, attribute_id, &val) != ESP_OK) {
+        ESP_LOGE(TAG, "Failed to read OnOff attribute, cannot toggle");
+        return;
+    }
     val.val.b = !val.val.b;
     attribute::update(endpoint_id, cluster_id, attribute_id, &val);
 }
@@ -175,22 +175,24 @@ esp_err_t app_driver_light_set_defaults(uint16_t endpoint_id)
     esp_err_t err = ESP_OK;
     void *priv_data = endpoint::get_priv_data(endpoint_id);
     led_indicator_handle_t handle = (led_indicator_handle_t)priv_data;
-    esp_matter_attr_val_t val;
+    esp_matter_attr_val_t val = {};
 
     /* Setting brightness */
-    attribute_t *attribute = attribute::get(endpoint_id, LevelControl::Id, LevelControl::Attributes::CurrentLevel::Id);
-    attribute::get_val(attribute, &val);
-    err |= app_driver_light_set_brightness(handle, &val);
+    if (attribute::get_val(endpoint_id, LevelControl::Id, LevelControl::Attributes::CurrentLevel::Id, &val) == ESP_OK) {
+        err |= app_driver_light_set_brightness(handle, &val);
+    }
 
     /* Setting color */
-    attribute = attribute::get(endpoint_id, ColorControl::Id, ColorControl::Attributes::ColorMode::Id);
-    attribute::get_val(attribute, &val);
-    err |= app_driver_light_apply_color_mode(handle, val.val.u8);
+    val = {};
+    if (attribute::get_val(endpoint_id, ColorControl::Id, ColorControl::Attributes::ColorMode::Id, &val) == ESP_OK) {
+        err |= app_driver_light_apply_color_mode(handle, val.val.u8);
+    }
 
     /* Setting power */
-    attribute = attribute::get(endpoint_id, OnOff::Id, OnOff::Attributes::OnOff::Id);
-    attribute::get_val(attribute, &val);
-    err |= app_driver_light_set_power(handle, &val);
+    val = {};
+    if (attribute::get_val(endpoint_id, OnOff::Id, OnOff::Attributes::OnOff::Id, &val) == ESP_OK) {
+        err |= app_driver_light_set_power(handle, &val);
+    }
 
     return err;
 }
