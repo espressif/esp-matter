@@ -59,6 +59,7 @@ jobs:
           - {example: icd_app, target: esp32h2, prefix: thread_matter}
           - {example: door_lock, target: esp32c2, prefix: wifi_matter}
           - {example: door_lock, target: esp32h2, prefix: thread_matter}
+          - {example: door_lock, target: esp32h2, prefix: thread_matter_aliro_nfc, sdkconfig: sdkconfig.defaults.nanoh2_aliro_nfc}
 
     steps:
       - run: mkdir -p images
