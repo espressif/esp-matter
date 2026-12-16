@@ -1,80 +1,22 @@
-# check the source file dirs
-set(EXPLANT_SRC_DIRS_LIST "${CMAKE_CURRENT_LIST_DIR}/"
-                          "${CMAKE_CURRENT_LIST_DIR}/route_hook")
+include("${CMAKE_CURRENT_LIST_DIR}/../../../external_platform/esp32.cmake")
 
-set(EXPLANT_INCLUDE_DIRS_LIST "${CMAKE_CURRENT_LIST_DIR}/../../"
-                              "${CMAKE_CURRENT_LIST_DIR}"
-                              "${CMAKE_CURRENT_LIST_DIR}/bluedroid"
-                              "${CMAKE_CURRENT_LIST_DIR}/nimble"
-                              "${CMAKE_CURRENT_LIST_DIR}/route_hook")
+# The mesh platform always uses Wi-Fi and CHIP's LwIP backends.
+list(APPEND SRCS_LIST
+    "${CHIP_ROOT}/src/platform/ESP32/DiagnosticDataProviderImpl_LwIP.cpp"
+    "${CHIP_ROOT}/src/platform/ESP32/ESP32Utils_LwIP.cpp"
+    "${CHIP_ROOT}/src/platform/ESP32/PlatformManagerImpl_LwIP.cpp")
+set(platform_sources ConnectivityManagerImpl_WiFi.cpp NetworkCommissioningDriver.cpp)
+esp32_network_sources()
+esp32_sources_if(CONFIG_ENABLE_ETHERNET_TELEMETRY
+    ConnectivityManagerImpl_Ethernet.cpp NetworkCommissioningDriver_Ethernet.cpp)
+esp32_sources_if(CONFIG_ENABLE_ESP32_DEVICE_INFO_PROVIDER StaticESP32DeviceInfoProvider.cpp)
+esp32_sources_if(CONFIG_SEC_CERT_DAC_PROVIDER ESP32SecureCertDACProvider.cpp)
+esp32_sources_if(CONFIG_USE_ESP32_ECDSA_PERIPHERAL ESP32CHIPCryptoPAL.cpp)
 
-set(EXPLANT_EXCLUDE_SRCS_LIST)
-
-if (CONFIG_USE_MINIMAL_MDNS)
-    list(APPEND EXPLANT_EXCLUDE_SRCS_LIST "${CMAKE_CURRENT_LIST_DIR}/DnssdImpl.cpp")
-endif()
-
-if ((CONFIG_USE_MINIMAL_MDNS) OR ((NOT CONFIG_ENABLE_WIFI_STATION) AND (NOT CONFIG_ENABLE_WIFI_AP)))
-  list(APPEND EXCLUDE_SRCS_LIST "${CMAKE_CURRENT_LIST_DIR}/WiFiDnssdImpl.cpp")
-endif()
-
-if((NOT CONFIG_ENABLE_WIFI_STATION) AND (NOT CONFIG_ENABLE_WIFI_AP))
-    list(APPEND EXPLANT_EXCLUDE_SRCS_LIST "${CMAKE_CURRENT_LIST_DIR}/ConnectivityManagerImpl_WiFi.cpp"
-                                          "${CMAKE_CURRENT_LIST_DIR}/NetworkCommissioningDriver.cpp"
-                                          "${CMAKE_CURRENT_LIST_DIR}/route_hook/ESP32RouteHook.c"
-                                          "${CMAKE_CURRENT_LIST_DIR}/route_hook/ESP32RouteTable.c")
-endif()
-
-if(NOT CONFIG_ENABLE_ROUTE_HOOK)
-    list(APPEND EXPLANT_EXCLUDE_SRCS_LIST "${CMAKE_CURRENT_LIST_DIR}/route_hook/ESP32RouteHook.c"
-                                          "${CMAKE_CURRENT_LIST_DIR}/route_hook/ESP32RouteTable.c")
-endif()
-
-if ((CONFIG_BT_ENABLED) AND (CONFIG_ENABLE_CHIPOBLE))
-    if (CONFIG_BT_NIMBLE_ENABLED)
-        list(APPEND EXPLANT_SRC_DIRS_LIST "${CMAKE_CURRENT_LIST_DIR}/nimble")
-        list(APPEND EXPLANT_EXCLUDE_SRCS_LIST "${CMAKE_CURRENT_LIST_DIR}/bluedroid/BLEManagerImpl.cpp")
-        if(NOT CONFIG_ENABLE_ESP32_BLE_CONTROLLER)
-            list(APPEND EXPLANT_EXCLUDE_SRCS_LIST "${CMAKE_CURRENT_LIST_DIR}/bluedroid/ChipDeviceScanner.cpp")
-        endif()
-    else()
-        list(APPEND EXPLANT_SRC_DIRS_LIST "${CMAKE_CURRENT_LIST_DIR}/bluedroid")
-        list(APPEND EXPLANT_EXCLUDE_SRCS_LIST "${CMAKE_CURRENT_LIST_DIR}/nimble/BLEManagerImpl.cpp")
-        if(NOT CONFIG_ENABLE_ESP32_BLE_CONTROLLER)
-            list(APPEND EXPLANT_EXCLUDE_SRCS_LIST "${CMAKE_CURRENT_LIST_DIR}/nimble/ChipDeviceScanner.cpp"
-                                                  "${CMAKE_CURRENT_LIST_DIR}/nimble/misc.c"
-                                                  "${CMAKE_CURRENT_LIST_DIR}/nimble/peer.c")
-        endif()
-    endif()
-endif()
-
-if (NOT CONFIG_ENABLE_ETHERNET_TELEMETRY)
-    list(APPEND EXPLANT_EXCLUDE_SRCS_LIST "${CMAKE_CURRENT_LIST_DIR}/ConnectivityManagerImpl_Ethernet.cpp"
-                                          "${CMAKE_CURRENT_LIST_DIR}/NetworkCommissioningDriver_Ethernet.cpp")
-endif()
-
-if (NOT CONFIG_ENABLE_MATTER_OVER_THREAD)
-    list(APPEND EXPLANT_EXCLUDE_SRCS_LIST "${CMAKE_CURRENT_LIST_DIR}/OpenthreadLauncher.c"
-                                          "${CMAKE_CURRENT_LIST_DIR}/ThreadStackManagerImpl.cpp")
-endif()
-
-if (NOT CONFIG_ENABLE_OTA_REQUESTOR)
-    list(APPEND EXPLANT_EXCLUDE_SRCS_LIST "${CMAKE_CURRENT_LIST_DIR}/OTAImageProcessorImpl.cpp")
-endif()
-
-
-if (NOT CONFIG_ENABLE_ESP32_FACTORY_DATA_PROVIDER)
-    list(APPEND EXPLANT_EXCLUDE_SRCS_LIST "${CMAKE_CURRENT_LIST_DIR}/ESP32FactoryDataProvider.cpp")
-endif()
-
-if (NOT CONFIG_ENABLE_ESP32_DEVICE_INFO_PROVIDER)
-    list(APPEND EXPLANT_EXCLUDE_SRCS_LIST "${CMAKE_CURRENT_LIST_DIR}/ESP32DeviceInfoProvider.cpp")
-endif()
-
-if (NOT CONFIG_SEC_CERT_DAC_PROVIDER)
-    list(APPEND EXPLANT_EXCLUDE_SRCS_LIST "${CMAKE_CURRENT_LIST_DIR}/ESP32SecureCertDACProvider.cpp")
-endif()
-
-if (NOT CONFIG_USE_ESP32_ECDSA_PERIPHERAL)
-    list(APPEND EXPLANT_EXCLUDE_SRCS_LIST "${CMAKE_CURRENT_LIST_DIR}/ESP32CHIPCryptoPAL.cpp")
-endif()
+esp32_configure(
+    CHIP_DEVICE_CONFIG_ENABLE_WPA=1 CHIP_ENABLE_OPENTHREAD=0 CHIP_DEVICE_CONFIG_THREAD_FTD=0
+    CHIP_WITH_GIO=1 OPENTHREAD_CONFIG_ENABLE_TOBLE=0
+    CHIP_STACK_LOCK_TRACKING_ENABLED=1 CHIP_STACK_LOCK_TRACKING_ERROR_FATAL=1
+    CHIP_ENABLE_ADDITIONAL_DATA_ADVERTISING=0 CHIP_DEVICE_CONFIG_RUN_AS_ROOT=1 CHIP_DISABLE_PLATFORM_KVS=0
+    CHIP_USE_TRANSITIONAL_COMMISSIONABLE_DATA_PROVIDER=1 CHIP_USE_TRANSITIONAL_DEVICE_INSTANCE_INFO_PROVIDER=1
+    CHIP_DEVICE_LAYER_TARGET_ESP32=1 CHIP_DEVICE_LAYER_TARGET=ESP32_custom CHIP_DEVICE_CONFIG_ENABLE_CHIPOBLE=1)
