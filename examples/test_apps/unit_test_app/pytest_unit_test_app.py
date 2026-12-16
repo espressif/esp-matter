@@ -128,3 +128,11 @@ def test_bridge(dut: Dut) -> None:
 @pytest.mark.esp32c3
 def test_event_info(dut: Dut) -> None:
     run_group(dut, "event_info")
+
+
+@pytest.mark.host_test
+@pytest.mark.emu
+@pytest.mark.esp32c3
+def test_ota_provider(dut: Dut) -> None:
+    # The HTTPS cases do TLS handshakes with a server on the device itself
+    run_group(dut, "ota_provider", timeout=300)
