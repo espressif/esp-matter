@@ -1,0 +1,6 @@
+source_set("selected") {
+  sources = [ "selected.cpp" ]
+}
+source_set("excluded") {
+  sources = [ "excluded.cpp" ]
+}

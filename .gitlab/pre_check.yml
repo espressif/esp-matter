@@ -75,6 +75,20 @@ cppcheck:
   tags:
     - build
 
+managed_component_checks:
+  image: $CI_DOCKER_REGISTRY/esp-env-v6.0:1
+  stage: pre_check
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event" || $CI_PIPELINE_SOURCE == "push" || $CI_COMMIT_BRANCH == "main"
+  script:
+    - git submodule update --init --depth 1 connectedhomeip/connectedhomeip
+    - apt-get update -qq
+    - apt-get install -y -qq --no-install-recommends build-essential cmake generate-ninja ninja-build
+    - python -m pip install -r tools/managed_component/requirements.txt idf-component-manager
+    - python -m unittest discover -s tools/managed_component/tests -v
+  tags:
+    - build
+
 # checks the committed code against re-generating the data model, formatting the code and runs the unit tests
 data_model_gen_checks:
   image: $CI_DOCKER_REGISTRY/esp-env-v6.0:1

@@ -1,0 +1,5 @@
+requirements: [freertos]
+property_requirements: {RAINMAKER_ENABLED: esp_rainmaker}
+source_directories: [module, fallback]
+include_directories: [".", module/include]
+runtime_scopes: [runtime/*.cmake]

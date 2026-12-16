@@ -1,0 +1,67 @@
+toolchain("test") {
+  tool("cc") {
+    command = "unused {{source}} {{output}}"
+    outputs = [ "obj/{{source_name_part}}.o" ]
+  }
+  tool("stamp") { command = "unused {{output}}" }
+}
+if (caption == "base") { caption = "file_" + caption }
+assert(caption != "bad", "invalid file-scope caption")
+source_set("probe") {
+  matched = false
+  foreach(candidate, [ "other", "publisher" ]) {
+    if (candidate == fixture_profile) { matched = true }
+  }
+  assert(matched, "constant propagation lost a loop mutation")
+  original = caption
+  original += "_scratch"
+  assert(original == caption + "_scratch", "cached input was mutated")
+  working = caption + "_working"
+  saved_working = working
+  working += "_changed"
+  assert(saved_working == caption + "_working", "assignment snapshot was mutated")
+  caption += "_suffix"
+  defines = [] + [ "CAPTION=${caption}", "REMOVED=1" ] + []
+  empty = []
+  cleared = defines
+  cleared = []
+  assert(cleared == empty, "empty lists must remain defined after assignment")
+  boolean_snapshot = feature
+  boolean_snapshot = boolean_snapshot && true
+  inverted = !feature
+  inverted = !boolean_snapshot
+  assert(boolean_snapshot == feature && inverted != feature, "boolean assignment snapshot was mutated")
+  defines += [ "BLOCK_DEFAULT=${block_default}" ]
+  defines += [ "INTERPOLATED=\"${caption}|${fixture_profile}|tail\"" ]
+  defines += [ "LITERAL_DOLLAR=\${tail}", "BACKSLASH=\\tail" ]
+  if (caption == "empty_suffix") {
+    empty_item = string_replace(caption, "empty_suffix", "")
+    defines += [ "$empty_item" ]
+  }
+  if (feature) { conditional_truth = true }
+  assert(!feature || conditional_truth, "short-circuit condition")
+  if (caption == "missing_suffix") { assert(conditional_truth) }
+  defines += []
+  saved_defines = defines
+  defines -= [ "REMOVED=1" ]
+  assert(saved_defines != defines, "list assignment snapshot was mutated")
+  if (threshold > 9223372036854775806 || threshold < -9223372036854775807) { defines += [ "BOUNDARY=1" ] }
+  else { defines += [ "BOUNDARY=0" ] }
+  if (feature) { defines += [ "FEATURE=1" ] }
+  else { defines += [ "FEATURE=0" ] }
+  if (reassign) {
+    if (feature) { defines = defines }
+    else { defines = [ "REPLACEMENT=1" ] }
+  }
+  assert(!feature || caption == "file_base_suffix", "inherited binding was lost")
+}
+
+# A normalized file binding decides which source target exists, before its body runs.
+if (caption == "file_base") {
+  source_set("backend") {
+    sources = [ "first.c" ]
+    if (feature) { sources += [ "optional.c" ] }
+  }
+} else {
+  source_set("backend") { sources = [ "second.c" ] }
+}
