@@ -1,0 +1,6 @@
+set(a ${CONFIG_FEATURE})
+set(b ${CONFIG_FALLBACK})
+if(a AND NOT b)
+  list(APPEND REQUIRE_COMPONENTS json)
+  list(APPEND _mc_requires json)
+endif()
