@@ -29,7 +29,12 @@ static void button_factory_reset_released_cb(void *arg, void *data)
 {
     if (perform_factory_reset) {
         ESP_LOGI(TAG, "Starting factory reset");
-        esp_matter::factory_reset();
+        esp_err_t err = esp_matter::factory_reset();
+        if (err != ESP_OK) {
+            ESP_LOGE(TAG, "Factory reset failed: 0x%x", err);
+        }
+        // Always clear the flag; otherwise a later short press (BUTTON_PRESS_UP) would
+        // re-trigger a factory reset.
         perform_factory_reset = false;
     }
 }
@@ -41,8 +46,19 @@ esp_err_t app_reset_button_register(void *handle)
         return ESP_ERR_INVALID_ARG;
     }
     button_handle_t button_handle = (button_handle_t)handle;
-    esp_err_t err = ESP_OK;
-    err |= iot_button_register_cb(button_handle, BUTTON_LONG_PRESS_HOLD, NULL, button_factory_reset_pressed_cb, NULL);
-    err |= iot_button_register_cb(button_handle, BUTTON_PRESS_UP, NULL, button_factory_reset_released_cb, NULL);
-    return err;
+    esp_err_t err = iot_button_register_cb(button_handle, BUTTON_LONG_PRESS_HOLD, NULL,
+                                           button_factory_reset_pressed_cb, NULL);
+    if (err != ESP_OK) {
+        ESP_LOGE(TAG, "Failed to register factory-reset press callback: 0x%x", err);
+        return err;
+    }
+    err = iot_button_register_cb(button_handle, BUTTON_PRESS_UP, NULL,
+                                 button_factory_reset_released_cb, NULL);
+    if (err != ESP_OK) {
+        // iot_button_unregister_cb() removes every callback for an event, not a specific
+        // one, so there is no clean way to roll back only the press callback here.
+        ESP_LOGE(TAG, "Failed to register factory-reset release callback: 0x%x", err);
+        return err;
+    }
+    return ESP_OK;
 }
