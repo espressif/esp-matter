@@ -44,7 +44,12 @@ app_driver_handle_t app_driver_button_init()
         return NULL;
     }
 
-    iot_button_register_cb(handle, BUTTON_PRESS_DOWN, NULL, app_driver_button_toggle_cb, NULL);
+    esp_err_t err = iot_button_register_cb(handle, BUTTON_PRESS_DOWN, NULL, app_driver_button_toggle_cb, NULL);
+    if (err != ESP_OK) {
+        ESP_LOGE(TAG, "Failed to register button callback: 0x%x", err);
+        iot_button_delete(handle);
+        return NULL;
+    }
     return (app_driver_handle_t)handle;
 }
 
