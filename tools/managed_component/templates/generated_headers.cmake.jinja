@@ -1,0 +1,18 @@
+# Generated from native GN dependency discovery and original target bodies.
+set(MC_GN_root_gen_dir "${CMAKE_CURRENT_BINARY_DIR}/gen")
+set(MC_GN_root_build_dir "${CMAKE_CURRENT_BINARY_DIR}")
+list(APPEND INCLUDE_DIRS_LIST "${MC_GN_root_gen_dir}/include")
+if(TARGET "${COMPONENT_LIB}")
+  target_include_directories(${COMPONENT_LIB} BEFORE PUBLIC "${MC_GN_root_gen_dir}/include")
+endif()
+{% for target in targets %}
+{{ target.function }}(_mc_header)
+if(_mc_header_enabled)
+{% if target.kind == 'buildconfig_header' %}
+  managed_component_write_header(_mc_header "${MC_GN_root_gen_dir}/include" {{ target.rulename | cmake }} "${PYTHON}")
+{% elif target.kind == 'action' %}
+  managed_component_write_action(_mc_header "${CMAKE_CURRENT_BINARY_DIR}" {{ target.resource_file | cmake }}
+    {{ target.script | cmake }} {{ target.directory | cmake }} {{ target.header_file | cmake }} "${PYTHON}")
+{% endif %}
+endif()
+{% endfor %}

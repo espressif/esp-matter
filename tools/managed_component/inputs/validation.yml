@@ -1,0 +1,59 @@
+# Branch-owned validation cases; review SDK option names when porting.
+native_arguments: >-
+  esp32_ar="ar" esp32_cc="cc" esp32_cxx="c++" esp32_cpu="esp32"
+cases:
+  chip_version: >-
+    chip_version_major=1 chip_version_minor=2 chip_version_patch=3 chip_version_extra="-dev"
+  wifi: chip_enable_wifi=true chip_enable_thread=false
+  thread: chip_enable_wifi=false chip_enable_thread=true
+  without_read_client: chip_enable_read_client=false chip_persist_subscriptions=false
+  subscription_defaults: chip_persist_subscriptions=true
+  subscriptions: chip_persist_subscriptions=true chip_subscription_timeout_resumption=false
+  icd_lit_dsls: >-
+    chip_enable_icd_server=true chip_enable_icd_lit=true chip_enable_icd_dsls=true
+    icd_max_notification_subscribers=12
+  diagnostics: >-
+    matter_enable_tracing_support=true
+    matter_trace_config="//third_party/connectedhomeip/src/tracing/esp32_diagnostics:esp32_diagnostic_tracing"
+  dynamic_controller: chip_build_controller_dynamic_server=true
+  access_restrictions: chip_enable_access_restrictions=true
+  debug: >-
+    is_debug=true enable_im_pretty_print=true chip_access_control_policy_logging_verbosity=2
+    non_spec_compliant_ota_action_delay_floor=-7
+  integer_boundaries: >-
+    non_spec_compliant_ota_action_delay_floor=-9223372036854775808
+    icd_max_notification_subscribers=9223372036854775807
+  source_nimble_providers: >-
+    chip_build_libshell=true chip_shell_platform="esp32" chip_mdns="minimal"
+    chip_bt_nimble_enabled=true chip_enable_ble_controller=true
+    chip_memory_alloc_mode="external"
+    chip_use_factory_data_provider=true chip_use_device_info_provider=true
+    chip_use_secure_cert_dac_provider=true chip_use_esp32_ecdsa_peripheral=true
+  source_bluedroid_ethernet: >-
+    chip_bt_bluedroid_enabled=true chip_enable_ble_controller=true
+    chip_memory_alloc_mode="internal"
+    chip_enable_wifi=true chip_enable_ethernet=true chip_enable_route_hook=true
+applications:
+  all_device_types_app:
+    target: esp32s3
+    defaults: [sdkconfig.defaults]
+  light_wifi:
+    example: light
+    target: esp32c3
+    defaults: [sdkconfig.defaults]
+  light_external_platform:
+    example: light
+    target: esp32c3
+    defaults: [sdkconfig.defaults.ext_plat]
+    external_platform: true
+  light_thread:
+    example: light
+    target: esp32h2
+    defaults: [sdkconfig.defaults]
+  controller:
+    target: esp32s3
+    defaults: [sdkconfig.defaults]
+  icd_lit:
+    example: icd_app
+    target: esp32h2
+    defaults: [sdkconfig.defaults, sdkconfig.defaults.lit]
