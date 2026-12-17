@@ -558,7 +558,9 @@ int create(uint8_t device_type_index)
         electrical_sensor_config.power_topology.feature_flags = cluster::power_topology::feature::node_topology::get_id();
         electrical_sensor_config.power_topology.delegate = &powerTopologyDelegate;
         auto &epm_config = electrical_sensor_config.with_electrical_power_measurement();
+        static chip::app::Clusters::ElectricalPowerMeasurement::MockElectricalPowerMeasurementDelegate evsePowerDelegate;
         epm_config.feature_flags = esp_matter::cluster::electrical_power_measurement::feature::direct_current::get_id();
+        epm_config.delegate = &evsePowerDelegate;
         esp_matter::endpoint::electrical_sensor::add(ps_endpoint, &electrical_sensor_config);
 
         if (!ps_endpoint) {
