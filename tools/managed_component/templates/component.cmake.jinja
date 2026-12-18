@@ -58,11 +58,6 @@ if(CONFIG_CHIP_USE_OT_ENDPOINT)
     endif()
 endif()
 
-if(CONFIG_SUPPORT_PUSH_AV_STREAM_TRANSPORT_CLUSTER)
-    target_compile_options(${COMPONENT_LIB} PRIVATE "-DURI_LIBRARY_BUILD"
-                                                    "-DURI_STATIC_BUILD")
-endif()
-
 # Let ESP-IDF own compiler policy; only CHIP-specific definitions live here.
 get_filename_component(CHIP_ROOT_ABSOLUTE_PATH ${CHIP_ROOT} ABSOLUTE)
 target_compile_options(${COMPONENT_LIB} PRIVATE "-fmacro-prefix-map=${CHIP_ROOT_ABSOLUTE_PATH}/=")
@@ -83,6 +78,10 @@ if(MC_GN_chip_device_platform STREQUAL "esp32")
 endif()
 
 if(CONFIG_USE_MINIMAL_MDNS)
+    # Match the ESP32 defaults from minmdns' GN :config target.
+    target_compile_definitions(${COMPONENT_LIB} PRIVATE CHIP_MINMDNS_DEFAULT_POLICY=1
+                                                        CHIP_MINMDNS_HIGH_VERBOSITY=0
+                                                        CHIP_MINMDNS_USE_EPHEMERAL_UNICAST_PORT=0)
     target_compile_options(${COMPONENT_LIB} PUBLIC "-DCHIP_DNSSD_DEFAULT_MINIMAL=true"
                                                    "-DCHIP_DNSSD_DEFAULT_NONE=false"
                                                    "-DCHIP_DNSSD_DEFAULT_PLATFORM=false")

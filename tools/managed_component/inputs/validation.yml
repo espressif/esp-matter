@@ -4,8 +4,8 @@ native_arguments: >-
 cases:
   chip_version: >-
     chip_version_major=1 chip_version_minor=2 chip_version_patch=3 chip_version_extra="-dev"
-  wifi: chip_enable_wifi=true chip_enable_thread=false
-  thread: chip_enable_wifi=false chip_enable_thread=true
+  wifi: chip_enable_wifi=true chip_enable_openthread=false
+  thread: chip_enable_wifi=false chip_enable_openthread=true
   without_read_client: chip_enable_read_client=false chip_persist_subscriptions=false
   subscription_defaults: chip_persist_subscriptions=true
   subscriptions: chip_persist_subscriptions=true chip_subscription_timeout_resumption=false
@@ -15,6 +15,9 @@ cases:
   diagnostics: >-
     matter_enable_tracing_support=true
     matter_trace_config="//third_party/connectedhomeip/src/tracing/esp32_diagnostics:esp32_diagnostic_tracing"
+  insights: >-
+    matter_enable_tracing_support=true matter_enable_esp_insights_system_stats=true
+    matter_trace_config="//third_party/connectedhomeip/src/tracing/esp32_trace:esp32_trace_tracing"
   dynamic_controller: chip_build_controller_dynamic_server=true
   access_restrictions: chip_enable_access_restrictions=true
   debug: >-
@@ -56,4 +59,4 @@ applications:
   icd_lit:
     example: icd_app
     target: esp32h2
-    defaults: [sdkconfig.defaults, sdkconfig.defaults.lit]
+    defaults: [sdkconfig.defaults.esp32h2.lit]

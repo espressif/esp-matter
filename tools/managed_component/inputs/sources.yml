@@ -9,6 +9,7 @@ base:
     exclude_targets: [string-builder-adapters]
   - src/app/MessageDef
   - src/app/server
+  - src/app/util
   - src/ble
   # Host-side stores/revocation require filesystem/jsoncpp, not the ESP32 SDK.
   - module: src/credentials
@@ -40,11 +41,13 @@ diagnostics:
 esp32:
   - src/platform/ESP32
 controller:
-  - src/controller
+  # This SDK reaches the JCM target only from CHIP's standalone tests.
+  - module: src/controller
+    exclude_targets: [jcm]
 minimal_mdns:
   - src/lib/dnssd/minimal_mdns
-  - src/lib/dnssd/wire
-  - src/lib/dnssd/wire/records
+  - src/lib/dnssd/minimal_mdns/core
+  - src/lib/dnssd/minimal_mdns/records
   - src/lib/dnssd/minimal_mdns/responders
 shell:
   - src/lib/shell

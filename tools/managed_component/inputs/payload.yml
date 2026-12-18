@@ -18,18 +18,18 @@ requirements:
 - esp_http_client
 - esp_netif
 - vfs
+- json
 property_requirements:
   RAINMAKER_ENABLED: esp_rainmaker
 source_directories:
 - src/app/clusters/*
-- src/app/clusters/*/codegen
 - src/app/icd/client
 - src/app/persistence
 - src/app/server-cluster
-- src/credentials/jcm
+- src/data-model-providers/codegen
 - src/inet
+- src/tracing/esp32_trace
 - third_party/nlfaultinjection/src
-- third_party/uriparser/repo/src
 - zzz_generated/app-common/app-common/zap-generated
 - zzz_generated/app-common/app-common/zap-generated/attributes
 - zzz_generated/chip-tool/zap-generated/cluster/logging
@@ -46,7 +46,8 @@ include_directories:
 - src/platform/ESP32/nimble
 - src/platform/ESP32/route_hook
 - src/platform/OpenThread
-- src/tracing/esp32_diagnostics/include/matter/tracing
+- src/tracing/esp32_diagnostics/include
+- src/tracing/esp32_trace/include
 - third_party/jsoncpp/repo/include
 - third_party/nlassert/repo/include
 - third_party/nlfaultinjection/include
@@ -57,8 +58,6 @@ include_directories:
 - third_party/pigweed/repo/pw_polyfill/public
 - third_party/pigweed/repo/pw_preprocessor/public
 - third_party/pigweed/repo/pw_toolchain/public
-- third_party/uriparser
-- third_party/uriparser/repo/include
 - zzz_generated/app-common
 - zzz_generated/chip-tool
 runtime_scopes:

@@ -36,35 +36,9 @@ else()
     list(APPEND EXCLUDE_SRCS_LIST "${MATTER_SDK_PATH}/src/inet/InetFaultInjection.cpp")
 endif()
 
-# ESP-Matter owns callbacks and native SDK optional-component activation.
+# The native esp_matter declaration already selects clusters and their exclusions.
 # Cluster APIs use configuration data even when the ICD server is disabled.
-list(APPEND SRCS_LIST "${MATTER_SDK_PATH}/src/app/util/MatterCallbacks.cpp"
-                      "${MATTER_SDK_PATH}/src/app/icd/server/ICDConfigurationData.cpp")
-if(CONFIG_ESP_MATTER_ENABLE_MATTER_SERVER)
-    list(APPEND SRCS_LIST "${MATTER_SDK_PATH}/src/app/util/attribute-metadata.cpp"
-                          "${MATTER_SDK_PATH}/src/app/util/ember-strings.cpp")
-    list(APPEND SRC_DIRS_LIST "${MATTER_SDK_PATH}/src/app/persistence"
-                              "${MATTER_SDK_PATH}/src/app/server-cluster")
-    if(CONFIG_ESP_MATTER_ENABLE_DATA_MODEL)
-        # Native builds delegate these clusters to libCHIP; this package is monolithic.
-        include("${ESP_COMPONENTS_PATH}/esp_matter/utils/cluster_select/cluster_dir.cmake")
-        get_supported_cluster_dirs(_mc_cluster_dirs)
-        foreach(_mc_cluster_dir IN LISTS _mc_cluster_dirs)
-            file(GLOB _mc_cluster_sources CONFIGURE_DEPENDS
-                "${_mc_cluster_dir}/*.c" "${_mc_cluster_dir}/*.cpp")
-            # Preserve the SDK's exclusion of CHIP's competing Codegen integration.
-            list(FILTER _mc_cluster_sources EXCLUDE REGEX "/Codegen[^/]*[.]cpp$")
-            list(APPEND SRCS_LIST ${_mc_cluster_sources})
-        endforeach()
-    endif()
-endif()
-if(CONFIG_SUPPORT_JOINT_FABRIC_ADMINISTRATOR_CLUSTER OR CONFIG_ESP_MATTER_CONTROLLER_ENABLE)
-    list(APPEND SRC_DIRS_LIST "${MATTER_SDK_PATH}/src/credentials/jcm")
-endif()
-if(CONFIG_SUPPORT_PUSH_AV_STREAM_TRANSPORT_CLUSTER)
-    list(APPEND SRC_DIRS_LIST "${MATTER_SDK_PATH}/third_party/uriparser/repo/src")
-    list(APPEND INCLUDE_DIRS_LIST "${MATTER_SDK_PATH}/third_party/uriparser")
-endif()
+list(APPEND SRCS_LIST "${MATTER_SDK_PATH}/src/app/icd/server/ICDConfigurationData.cpp")
 if(CONFIG_ESP_MATTER_OTA_PROVIDER_ENABLED)
     list(APPEND SRC_DIRS_LIST "${ESP_COMPONENTS_PATH}/esp_matter_ota_provider/src")
     list(APPEND INCLUDE_DIRS_LIST "${ESP_COMPONENTS_PATH}/esp_matter_ota_provider/include")
@@ -83,8 +57,16 @@ set(RUNTIME_SCOPES_LIST
 include("${_mc_artifacts}/chip_config.cmake")
 include("${_mc_artifacts}/sources.cmake")
 set(_mc_gn_groups base)
-if(CONFIG_CHIP_ENABLE_ESP_DIAGNOSTICS)
+if(CONFIG_ENABLE_ESP_DIAGNOSTICS)
     list(APPEND _mc_gn_groups diagnostics)
+endif()
+if(CONFIG_ENABLE_ESP_INSIGHTS_TRACE)
+    # This backend declares its stats argument only when GN loads the backend.
+    list(APPEND SRCS_LIST "${MATTER_SDK_PATH}/src/tracing/esp32_trace/counter.cpp"
+                          "${MATTER_SDK_PATH}/src/tracing/esp32_trace/esp32_tracing.cpp")
+    if(CONFIG_ENABLE_ESP_INSIGHTS_SYSTEM_STATS)
+        list(APPEND SRCS_LIST "${MATTER_SDK_PATH}/src/tracing/esp32_trace/insights_sys_stats.cpp")
+    endif()
 endif()
 
 if(CONFIG_ENABLE_CHIP_CONTROLLER_BUILD)

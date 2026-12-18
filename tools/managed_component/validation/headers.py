@@ -233,7 +233,10 @@ def validate(
         script = destination / "consume.cmake"
         script.write_text(
             "\n".join(
-                [f"set(PYTHON {quote(sys.executable)})"]
+                [
+                    "cmake_minimum_required(VERSION 3.20)",
+                    f"set(PYTHON {quote(sys.executable)})",
+                ]
                 + [
                     f"set(MC_GN_{key} {quote(value)})"
                     for key, value in sorted(values.items())

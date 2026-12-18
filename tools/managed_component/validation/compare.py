@@ -148,7 +148,11 @@ def application_size(project: Path):
     image = build / description["app_bin"]
     map_file = (build / description["app_elf"]).with_suffix(".map")
     layout = json.loads(
-        run([sys.executable, "-m", "esp_idf_size", "--format", "json2", str(map_file)])
+        run(
+            [sys.executable, "-m", "esp_idf_size", "--format", "json2", str(map_file)],
+            # ESP-IDF 5.4 ships both frontends; only NG supports memory-region JSON.
+            env={**os.environ, "ESP_IDF_SIZE_NG": "1"},
+        )
     )["layout"]
     flash = image.stat().st_size
     if not flash:

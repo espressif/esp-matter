@@ -1,10 +1,6 @@
 include("${CMAKE_CURRENT_LIST_DIR}/esp32.cmake")
 
-if(CONFIG_CHIP_USE_OT_ENDPOINT)
-    set(platform_sources DiagnosticDataProviderImpl_OT.cpp ESP32Utils_NoLwIP.cpp PlatformManagerImpl_NoLwIP.cpp)
-else()
-    set(platform_sources DiagnosticDataProviderImpl_LwIP.cpp ESP32Utils_LwIP.cpp PlatformManagerImpl_LwIP.cpp)
-endif()
+set(platform_sources)
 if(CONFIG_ENABLE_WIFI_STATION OR CONFIG_ENABLE_WIFI_AP)
     list(APPEND platform_sources ConnectivityManagerImpl_WiFi.cpp NetworkCommissioningDriver.cpp)
 endif()
