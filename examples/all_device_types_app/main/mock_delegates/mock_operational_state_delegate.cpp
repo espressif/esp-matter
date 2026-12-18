@@ -22,11 +22,22 @@ app::DataModel::Nullable<uint32_t> MockOperationalStateDelegate::GetCountdownTim
     return app::DataModel::Nullable<uint32_t>();
 }
 
+// The states that the specification defines, Error included: a device lists all
+// of them, and the cluster moves only to a state of this list.
+static constexpr OperationalStateEnum kOperationalStates[] = {
+    OperationalStateEnum::kStopped,
+    OperationalStateEnum::kRunning,
+    OperationalStateEnum::kPaused,
+    OperationalStateEnum::kError,
+};
+
 CHIP_ERROR MockOperationalStateDelegate::GetOperationalStateAtIndex(size_t index, GenericOperationalState  &operationalState)
 {
-    // Implement your own logic here.
-    ESP_LOGE(LOG_TAG, "%s is not implemented", __func__);
-    return CHIP_ERROR_NOT_FOUND;
+    if (index >= MATTER_ARRAY_SIZE(kOperationalStates)) {
+        return CHIP_ERROR_NOT_FOUND;
+    }
+    operationalState.Set(to_underlying(kOperationalStates[index]));
+    return CHIP_NO_ERROR;
 }
 
 CHIP_ERROR MockOperationalStateDelegate::GetOperationalPhaseAtIndex(size_t index, MutableCharSpan  &operationalPhase)
