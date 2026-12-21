@@ -138,7 +138,14 @@ static void init_drivers(app_driver_handle_t *light_handle, app_driver_handle_t 
 {
     *light_handle = app_driver_light_init();
     *button_handle = app_driver_button_init();
-    app_reset_button_register(*button_handle);
+    if (*light_handle == NULL || *button_handle == NULL) {
+        ESP_LOGE(TAG, "Failed to initialize light/button driver");
+        return;
+    }
+    esp_err_t err = app_reset_button_register(*button_handle);
+    if (err != ESP_OK) {
+        ESP_LOGE(TAG, "Failed to register reset button: %d", err);
+    }
 }
 
 static void init_matter_data_model(app_driver_handle_t light_handle)
@@ -164,14 +171,17 @@ static void init_matter_data_model(app_driver_handle_t light_handle)
     light_endpoint_id = endpoint::get_id(endpoint);
     ESP_LOGI(TAG, "Light created with endpoint_id %d", light_endpoint_id);
 
-    attribute::set_deferred_persistence(
-        attribute::get(light_endpoint_id, LevelControl::Id, LevelControl::Attributes::CurrentLevel::Id));
-    attribute::set_deferred_persistence(
-        attribute::get(light_endpoint_id, ColorControl::Id, ColorControl::Attributes::CurrentX::Id));
-    attribute::set_deferred_persistence(
-        attribute::get(light_endpoint_id, ColorControl::Id, ColorControl::Attributes::CurrentY::Id));
-    attribute::set_deferred_persistence(
-        attribute::get(light_endpoint_id, ColorControl::Id, ColorControl::Attributes::ColorTemperatureMireds::Id));
+    auto defer_persistence = [](uint32_t cluster_id, uint32_t attribute_id) {
+        attribute_t *attribute = attribute::get(light_endpoint_id, cluster_id, attribute_id);
+        if (attribute == nullptr || attribute::set_deferred_persistence(attribute) != ESP_OK) {
+            ESP_LOGE(TAG, "Failed to set deferred persistence for cluster %u attribute %u",
+                     (unsigned)cluster_id, (unsigned)attribute_id);
+        }
+    };
+    defer_persistence(LevelControl::Id, LevelControl::Attributes::CurrentLevel::Id);
+    defer_persistence(ColorControl::Id, ColorControl::Attributes::CurrentX::Id);
+    defer_persistence(ColorControl::Id, ColorControl::Attributes::CurrentY::Id);
+    defer_persistence(ColorControl::Id, ColorControl::Attributes::ColorTemperatureMireds::Id);
 }
 
 static void init_openthread_platform()
@@ -203,7 +213,10 @@ extern "C" void app_main()
     init_openthread_platform();
     init_matter_stack();
 
-    app_driver_light_set_defaults(light_endpoint_id);
+    esp_err_t err = app_driver_light_set_defaults(light_endpoint_id);
+    if (err != ESP_OK) {
+        ESP_LOGE(TAG, "Failed to set light defaults: %d", err);
+    }
 
     if (chip::Server::GetInstance().GetFabricTable().FabricCount() > 0) { // Matter is already commissioned
         start_matter_mode();
