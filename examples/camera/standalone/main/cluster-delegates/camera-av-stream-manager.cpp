@@ -308,8 +308,12 @@ Protocols::InteractionModel::Status CameraAVStreamManager::VideoStreamAllocate(c
     // Try to find an unused compatible available stream
     for (auto  &stream : mCameraDeviceHAL->GetCameraHALInterface().GetAvailableVideoStreams()) {
         if (!stream.isAllocated && stream.IsCompatible(allocateArgs)) {
+            // Compute in 64-bit and saturate: the uint16 factors promote to int and can overflow,
+            // wrapping to a small value that would wrongly pass the resource gate below.
+            uint64_t encodedPixelRate = static_cast<uint64_t>(allocateArgs.maxFrameRate) *
+                                        allocateArgs.maxResolution.height * allocateArgs.maxResolution.width;
             uint32_t candidateEncodedPixelRate =
-                allocateArgs.maxFrameRate * allocateArgs.maxResolution.height * allocateArgs.maxResolution.width;
+                (encodedPixelRate > UINT32_MAX) ? UINT32_MAX : static_cast<uint32_t>(encodedPixelRate);
             bool encoderRequired = true;
             if (!GetCameraAVStreamManagementCluster()->IsResourceAvailableForStreamAllocation(candidateEncodedPixelRate,
                                                                                               encoderRequired)) {
@@ -464,8 +468,11 @@ Protocols::InteractionModel::Status CameraAVStreamManager::SnapshotStreamAllocat
     uint32_t candidateEncodedPixelRate = 0;
     bool encoderRequired               = false;
     if (allocateArgs.encodedPixels) {
-        candidateEncodedPixelRate +=
-            allocateArgs.maxFrameRate * allocateArgs.maxResolution.height * allocateArgs.maxResolution.width;
+        // Compute in 64-bit and saturate to avoid uint16-factor overflow wrapping small (see above).
+        uint64_t encodedPixelRate = static_cast<uint64_t>(allocateArgs.maxFrameRate) *
+                                    allocateArgs.maxResolution.height * allocateArgs.maxResolution.width;
+        candidateEncodedPixelRate =
+            (encodedPixelRate > UINT32_MAX) ? UINT32_MAX : static_cast<uint32_t>(encodedPixelRate);
         if (allocateArgs.hardwareEncoder) {
             encoderRequired = true;
         }

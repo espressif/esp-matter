@@ -44,7 +44,7 @@ static bool is_valid_base64_str(const char *str)
         return false;
     }
     size_t len = strlen(str);
-    if (len % 4 != 0) {
+    if (len == 0 || len % 4 != 0) {
         return false;
     }
     size_t padding_len = 0;
@@ -68,6 +68,7 @@ CHIP_ERROR dynamic_commissionable_data_provider::GetSpake2pSalt(MutableByteSpan 
     VerifyOrReturnError(is_valid_base64_str(saltB64), CHIP_ERROR_INVALID_ARGUMENT);
     size_t saltB64Len = strlen(saltB64);
     uint8_t salt[chip::Crypto::kSpake2p_Max_PBKDF_Salt_Length];
+    VerifyOrReturnError(saltB64Len <= BASE64_ENCODED_LEN(sizeof(salt)), CHIP_ERROR_BUFFER_TOO_SMALL);
     size_t saltLen = chip::Base64Decode32(saltB64, saltB64Len, salt);
     VerifyOrReturnError(saltLen != UINT32_MAX, CHIP_ERROR_INVALID_ARGUMENT);
     VerifyOrReturnError(saltLen >= chip::Crypto::kSpake2p_Min_PBKDF_Salt_Length, CHIP_ERROR_INVALID_ARGUMENT);
