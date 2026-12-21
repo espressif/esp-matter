@@ -29,7 +29,7 @@ using namespace esp_matter;
 
 static const char *TAG = "app_bridged_device";
 app_bridged_device_t *g_bridged_device_list = nullptr;
-static uint8_t g_current_bridged_device_count = 0;
+static uint16_t g_current_bridged_device_count = 0;
 static create_device_callback_t g_create_device_cb = nullptr;
 static free_device_callback_t g_free_device_cb = nullptr;
 
@@ -160,6 +160,11 @@ esp_err_t app_bridge_remove_device(app_bridged_device_t *bridged_device)
         }
     }
 
+    // The device is now unlinked from our list, so keep the count in sync.
+    if (g_current_bridged_device_count > 0) {
+        g_current_bridged_device_count--;
+    }
+
     bridged_device->erase_dev_addr();
     bridged_device->delete_dev_addr();
 
@@ -177,6 +182,9 @@ esp_err_t app_bridge_remove_device(app_bridged_device_t *bridged_device)
 
 app_bridged_device_t *app_bridge_get_device(const void *dev_addr)
 {
+    if (!dev_addr) {
+        return nullptr;
+    }
     app_bridged_device_t *current_dev = g_bridged_device_list;
     while (current_dev) {
         if (current_dev->check_dev_addr(dev_addr)) {
@@ -202,6 +210,9 @@ app_bridged_device_t *app_bridge_get_device(uint16_t endpoint_id)
 
 uint16_t app_bridge_get_endpoint(const void *dev_addr)
 {
+    if (!dev_addr) {
+        return chip::kInvalidEndpointId;
+    }
     app_bridged_device_t *current_dev = g_bridged_device_list;
     while (current_dev) {
         if (current_dev->check_dev_addr(dev_addr) && current_dev->get_matter_device()) {
