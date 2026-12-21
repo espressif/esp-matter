@@ -2,6 +2,8 @@
 -c https://dl.espressif.com/dl/esp-idf/espidf.constraints.v5.5.txt
 
 idf-ci>=1.0.0,<2.0
+# Keep the serial plugin compatible with esptool 4.x on ESP-IDF 5.5.
+pytest-embedded-serial-esp<2
 
 netifaces
 tabulate
