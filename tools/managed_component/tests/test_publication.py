@@ -58,7 +58,17 @@ class PublicationTest(unittest.TestCase):
             module = sdk / "src/branch"
             module.mkdir(parents=True)
             shutil.copyfile(FIXTURES / "source_policy.gn", module / "BUILD.gn")
-            (module / "selected.cpp").write_text("int selected_source;\n")
+            (module / "selected.cpp").write_text(
+                "#if FEATURE\n#include <nested/provider.h>\n"
+                '#elif __has_include(<nested/provider.h>)\n#error "Inactive include leaked"\n#endif\n'
+            )
+            provider = sdk / "src/provider"
+            (provider / "public/nested").mkdir(parents=True)
+            (provider / "public/nested/provider.h").touch()
+            (provider / "BUILD.gn").write_text(
+                'config("exports") { include_dirs = [ "public" ] }\n'
+                'source_set("headers") { public_configs = [ ":exports" ] }\n'
+            )
             (module / "excluded.cpp").write_text(
                 '#error "Excluded source was compiled"\n'
             )
@@ -66,12 +76,12 @@ class PublicationTest(unittest.TestCase):
             inputs.mkdir(parents=True)
             policy = inputs / "sources.yml"
             policy.write_text(
-                "branch_sources:\n- module: src/branch\n  exclude_targets: [excluded]\n"
+                "branch_sources:\n- module: src/branch\n  exclude_targets: [excluded]\n- src/provider\n"
             )
             functions, selections, hashes, _ = source_jobs(
                 sdk / "config/esp32",
                 "gn",
-                {},
+                {"feature": {"type": "bool"}},
                 {"chip_root": "//third_party/connectedhomeip"},
                 policy,
                 {},
@@ -88,6 +98,16 @@ class PublicationTest(unittest.TestCase):
             self.assertEqual(
                 hashes[str(policy)], hashlib.sha256(policy.read_bytes()).hexdigest()
             )
+            roots = selections["branch_sources"][0]["include_dirs"]
+            self.assertEqual(roots, ["src/provider/public"])
+            _, selected = sdk_scopes(
+                sdk,
+                Path("sdk"),
+                ["sdk/src/branch/*.cpp"],
+                include_directories=roots,
+                consumers=[],
+            )
+            self.assertIn("src/provider/public/nested/provider.h", selected)
             (repository / "chip_config.cmake").write_text(
                 render_template(
                     "chip_config.cmake.jinja",
@@ -116,10 +136,23 @@ class PublicationTest(unittest.TestCase):
                 'include("${CMAKE_CURRENT_LIST_DIR}/sources.cmake")\n'
                 "managed_component_gn_sources(branch_sources)\n"
                 "add_library(probe STATIC ${SRCS_LIST})\n"
+                "target_compile_definitions(probe PRIVATE FEATURE=$<BOOL:${MC_GN_feature}>)\n"
             )
-            build = repository / "build"
-            run(["cmake", "-S", str(repository), "-B", str(build), "-G", "Ninja"])
-            run(["cmake", "--build", str(build)])
+            for feature in ("false", "true"):
+                build = repository / feature
+                run(
+                    [
+                        "cmake",
+                        "-S",
+                        str(repository),
+                        "-B",
+                        str(build),
+                        "-G",
+                        "Ninja",
+                        f"-DMC_GN_feature={feature}",
+                    ]
+                )
+                run(["cmake", "--build", str(build)])
 
     def test_native_sdk_registration_keeps_sources_options_and_caller_context(self):
         with tempfile.TemporaryDirectory(prefix="native sdk ") as temporary:

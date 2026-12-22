@@ -154,7 +154,13 @@ def build_application(
             if "/.environment/" not in entry and Path(entry).resolve() != gn_directory
         )
     environment["IDF_CCACHE_ENABLE"] = "1"
-    defaults = ";".join(str(project / filename) for filename in config["defaults"])
+    defaults = [str(project / filename) for filename in config["defaults"]]
+    settings = config.get("sdkconfig", [])
+    if settings:
+        overlay = project / "sdkconfig.pipeline"
+        with overlay.open("x") as output:
+            output.write("\n".join(settings) + "\n")
+        defaults.append(str(overlay))
     command = [
         shutil.which("idf.py") or "idf.py",
         "-C",
@@ -162,7 +168,7 @@ def build_application(
         "-D",
         f"IDF_TARGET={config['target']}",
         "-D",
-        f"SDKCONFIG_DEFAULTS={defaults}",
+        f"SDKCONFIG_DEFAULTS={';'.join(defaults)}",
         "reconfigure",
     ]
     log = project / "validation.log"
@@ -175,6 +181,12 @@ def build_application(
             timeout=300,
         )
         if result.returncode == 0:
+            if settings:
+                actual = (project / "sdkconfig").read_text().splitlines()
+                if missing := set(settings).difference(actual):
+                    raise CodegenError(
+                        f"{name}: inactive sdkconfig settings: {sorted(missing)}"
+                    )
             result = subprocess.run(
                 [
                     shutil.which("ninja") or "ninja",

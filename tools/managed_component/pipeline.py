@@ -28,6 +28,7 @@ import yaml
 
 from utils.execution import CodegenError, run
 from publication.package import stage_package
+from publication.payload import load_payload_policy
 from utils.paths import INPUTS_RELATIVE_PATH, REPOSITORY
 from utils.inputs import checkout_inputs, input_digest, verify_checkout_inputs
 from validation.applications import (
@@ -198,6 +199,9 @@ def main():
             work / "headers",
             builds,
             source_policy=inputs_directory / "sources.yml",
+            sdk_includes=None
+            if args.headers_only
+            else set(load_payload_policy(repository)["include_directories"]),
             **tools,
         )
         verify_inputs()

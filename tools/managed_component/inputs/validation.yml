@@ -56,6 +56,16 @@ applications:
   controller:
     target: esp32s3
     defaults: [sdkconfig.defaults]
+  controller_dynamic:
+    example: controller
+    target: esp32s3
+    defaults: [sdkconfig.defaults]
+    sdkconfig:
+      - CONFIG_CHIP_DEVICE_ENABLE_DYNAMIC_SERVER=y
+      - CONFIG_ESP_MATTER_OTA_PROVIDER_ENABLED=y
+      # Keep the OTA Provider build within the controller's 2 MiB app slots.
+      - CONFIG_COMPILER_OPTIMIZATION_SIZE=y
+      - CONFIG_LOG_DEFAULT_LEVEL_WARN=y
   icd_lit:
     example: icd_app
     target: esp32h2

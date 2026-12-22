@@ -36,7 +36,6 @@ source_directories:
 include_directories:
 - examples/chip-tool
 - src
-- src/app/dynamic_server
 - src/controller
 - src/include
 - src/lib

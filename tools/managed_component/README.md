@@ -50,5 +50,11 @@ python -m unittest discover -s tools/managed_component/tests -v
 Edit `inputs/` and the generator, not the generated root `CMakeLists.txt`,
 manifest, or artifacts. See [AGENTS.md](AGENTS.md) for maintenance rules.
 
+List GN modules in `inputs/sources.yml`, including header-only modules that
+export include paths. Within this scope, the generator follows literal GN
+dependencies and public configs. It applies include paths to the consuming
+sources under their GN conditions and scans the union for packaging. Keep
+SDK-wide and bridge-provided search roots in `inputs/payload.yml`.
+
 External platforms supply their own sources and device header through
 `external_platform.cmake`. See [the ESP32 example](../../examples/common/external_platform/external_platform.cmake).

@@ -21,9 +21,10 @@ import re
 
 import yaml
 
-from utils.cmake import render_template
+from utils.cmake import quote, render_template
 from utils.execution import CodegenError, run
 from .gn_compiler import Compiler, Value, assigned_names, find_target, references
+from .gn_includes import include_resolver
 from .gn_profile import specialize
 from .resolve_args import live_slice, target_scope, walk
 
@@ -44,13 +45,34 @@ class SourceCompiler(Compiler):
             return self.inherited[node["value"]]
         return super().identifier(node)
 
-    def compile(self):
+    def compile(self, includes=()):
         self.inherited = {"sources": Value("", "list", '""')}
         self.locals = assigned_names(self.prelude)
         self.statements(self.prelude)
         self.inherited.update(self.values)
         self.values = {}
         self.locals = assigned_names(self.body)
+        if includes:
+            self.emit('set(_mc_includes "")')
+            emitted = set()
+            for path, guards in includes:
+                tests = []
+                for condition, expected in guards:
+                    test = self.condition(condition)
+                    tests.append(f"({test})" if expected else f"NOT ({test})")
+                guard = " AND ".join(dict.fromkeys(tests))
+                if (path, guard) in emitted:
+                    continue
+                emitted.add((path, guard))
+                if guard:
+                    self.emit(f"if({guard})")
+                self.emit(f"list(APPEND _mc_includes {quote(path)})")
+                if guard:
+                    self.emit("endif()")
+            self.emit("list(REMOVE_DUPLICATES _mc_includes)")
+            self.emit(
+                'set(${output_prefix}_include_dirs "${_mc_includes}" PARENT_SCOPE)'
+            )
         lines = super().compile()
         value = self.values.get("sources", self.inherited["sources"])
         lines.append(
@@ -79,23 +101,29 @@ def source_jobs(root, gn, arguments, constants, policy, graph):
     prefix = constants["chip_root"] + "/"
     functions, selections, hashes, needed = [], {}, {}, set()
     hashes[str(policy)] = hashlib.sha256(policy.read_bytes()).hexdigest()
-    seen = set()
-    for group, modules in groups.items():
-        selections[group] = []
-        for entry in modules:
+    trees = {}
+    for entries in groups.values():
+        for entry in entries:
             module = entry if isinstance(entry, str) else entry["module"]
-            excluded = (
-                set() if isinstance(entry, str) else set(entry["exclude_targets"])
-            )
-            if not re.fullmatch(r"src/[A-Za-z0-9_/-]+", module) or module in seen:
+            if not re.fullmatch(r"src/[A-Za-z0-9_/-]+", module) or module in trees:
                 raise CodegenError(f"Invalid or duplicate source module: {module}")
-            seen.add(module)
             filename = sdk / module / "BUILD.gn"
-            tree = specialize(
+            trees[module] = specialize(
                 json.loads(run([gn, "format", "--dump-tree=json", str(filename)])),
                 constants,
             )
             hashes[str(filename)] = hashlib.sha256(filename.read_bytes()).hexdigest()
+
+    resolve_includes = include_resolver(trees, prefix)
+    for group, entries in groups.items():
+        selections[group] = []
+        for entry in entries:
+            module = entry if isinstance(entry, str) else entry["module"]
+            excluded = (
+                set() if isinstance(entry, str) else set(entry["exclude_targets"])
+            )
+            tree = trees[module]
+            filename = sdk / module / "BUILD.gn"
             names = set()
             for node in walk(tree):
                 if node["type"] != "FUNCTION" or node.get("value") not in {
@@ -116,6 +144,7 @@ def source_jobs(root, gn, arguments, constants, policy, graph):
             for name in sorted(names - excluded):
                 label = f"{constants['chip_root']}/{module}:{name}"
                 variants, jobs, possible = [], [], set()
+                roots = set()
                 function = (
                     "managed_component_sources_"
                     + hashlib.sha256(label.encode()).hexdigest()[:12]
@@ -200,7 +229,9 @@ def source_jobs(root, gn, arguments, constants, policy, graph):
                         label, f"{prefix}{module}/BUILD.gn", body, guards, arguments
                     )
                     compiler.prelude = prelude
-                    lines = compiler.compile()
+                    includes = list(resolve_includes(module, target))
+                    roots.update(path for path, _ in includes)
+                    lines = compiler.compile(includes)
                     variant = f"{function}_{index}"
                     jobs.append(
                         {
@@ -227,7 +258,7 @@ def source_jobs(root, gn, arguments, constants, policy, graph):
                                     "name": function,
                                     "label": label,
                                     "variants": variants,
-                                    "outputs": ["sources"],
+                                    "outputs": ["sources", "include_dirs"],
                                 },
                             ),
                         }
@@ -239,6 +270,7 @@ def source_jobs(root, gn, arguments, constants, policy, graph):
                         "function": function,
                         "module": module,
                         "paths": sorted(possible),
+                        "include_dirs": sorted(roots),
                     }
                 )
     return functions, selections, hashes, needed

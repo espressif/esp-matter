@@ -124,21 +124,23 @@ def source_checks(manifest, destination):
     for entries in manifest.get("source_selection", {}).values():
         for entry in entries:
             commands += [
+                'set(_mc_source_include_dirs "")',
                 f"{entry['function']}(_mc_source)",
-                f'file(APPEND {quote(str(destination / "sources.txt"))} "{entry["label"]}\\t${{_mc_source_enabled}}\\t${{_mc_source_sources}}\\n")',
+                f'file(APPEND {quote(str(destination / "sources.txt"))} "{entry["label"]}\\t${{_mc_source_enabled}}\\t${{_mc_source_sources}}\\t${{_mc_source_include_dirs}}\\n")',
             ]
     return commands
 
 
-def compare_sources(root, destination, manifest, graph):
+def compare_sources(root, destination, manifest, graph, sdk_includes):
     entries = {
         entry["label"]: entry
         for group in manifest["source_selection"].values()
         for entry in group
     }
+    roots = {path for entry in entries.values() for path in entry["include_dirs"]}
     count = 0
     for line in (destination / "sources.txt").read_text().splitlines():
-        label, enabled, sources = line.split("\t", 2)
+        label, enabled, sources, includes = line.split("\t")
         native = graph.get(label)
         if enabled != "true":
             if native and any(
@@ -171,6 +173,22 @@ def compare_sources(root, destination, manifest, graph):
             raise CodegenError(
                 f"Native GN sources differ: {label}: missing={sorted(map(str, expected - actual))}, extra={sorted(map(str, actual - expected))}"
             )
+        # GN resolves public configs transitively. SDK-wide search paths are
+        # supplied by the component, not by individual source selectors.
+        expected_dirs = []
+        for path in native.get("include_dirs", []):
+            if not path.startswith("//third_party/connectedhomeip/"):
+                continue
+            relative = path.removeprefix("//third_party/connectedhomeip/").rstrip("/")
+            if relative in roots or (
+                sdk_includes is not None and relative not in sdk_includes
+            ):
+                expected_dirs.append(relative)
+        actual_dirs = includes.split(";") if includes else []
+        if expected_dirs != actual_dirs:
+            raise CodegenError(
+                f"Native GN include paths differ: {label}: expected={expected_dirs}, actual={actual_dirs}"
+            )
         count += 1
     return count
 
@@ -184,6 +202,7 @@ def validate(
     cmake: str,
     *,
     source_policy: Path,
+    sdk_includes: set[str] | None = None,
 ):
     artifact = work / "generated"
     baseline_build = next(iter(native.values()))
@@ -252,7 +271,9 @@ def validate(
             + "\n"
         )
         consume_script(cmake, script, destination)
-        source_results[name] = compare_sources(root, destination, manifest, graph)
+        source_results[name] = compare_sources(
+            root, destination, manifest, graph, sdk_includes
+        )
         run([ninja, "-C", str(build)] + ["gen/include/" + header for header in headers])
         generated = destination / "gen/include"
         actual_headers = sorted(

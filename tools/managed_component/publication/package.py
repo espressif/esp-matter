@@ -157,16 +157,15 @@ def stage_package(
     )
     payload.add(str(declarations.relative_to(source)))
     prefix = sdk.relative_to(repository)
+    targets = [
+        entry for group in manifest["source_selection"].values() for entry in group
+    ]
     coverage = publication_payload(
         sdk,
         prefix,
         publication,
-        {
-            path
-            for entries in manifest["source_selection"].values()
-            for entry in entries
-            for path in entry["paths"]
-        },
+        {path for target in targets for path in target["paths"]},
+        {path for target in targets for path in target["include_dirs"]},
     )
     scopes, selected = sdk_scopes(
         sdk,

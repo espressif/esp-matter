@@ -72,7 +72,7 @@ def load_payload_policy(repository):
     return policy
 
 
-def publication_payload(sdk, prefix, policy, source_inventory):
+def publication_payload(sdk, prefix, policy, source_inventory, include_roots=()):
     sdk = sdk.resolve()
 
     def paths(pattern, *, directory=False):
@@ -104,7 +104,7 @@ def publication_payload(sdk, prefix, policy, source_inventory):
     } | {p.parent for p in sources}
     includes = {
         p
-        for pattern in policy["include_directories"]
+        for pattern in set(policy["include_directories"]).union(include_roots)
         for p in paths(pattern, directory=True)
     }
     for scope in policy["runtime_scopes"]:

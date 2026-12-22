@@ -5,6 +5,7 @@ base:
   - module: src/app
     exclude_targets: [generic-test-event-trigger-handler]
   - src/app/data-model
+  - src/app/dynamic_server
   - module: src/app/data-model-provider
     exclude_targets: [string-builder-adapters]
   - src/app/MessageDef
