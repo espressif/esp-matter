@@ -55,15 +55,20 @@ def tracked_payload(repository: Path, files: set[str]) -> list[str]:
     return sorted((files | licenses) & tracked)
 
 
-def select_sdk_files(
+def sdk_scopes(
     repository: Path,
     prefix: Path,
     declarations: list[str],
     *,
     include_directories: list[str],
     consumers: list[Path],
-) -> set[str]:
+) -> tuple[list[str], set[str]]:
     """Keep declared optional modules and extend them for native SDK dependencies."""
+    scopes = {
+        str(Path(pattern))
+        for pattern in declarations
+        if Path(pattern).is_relative_to(prefix)
+    }
     selected = set()
     pending = list(consumers)
 
@@ -82,9 +87,8 @@ def select_sdk_files(
         path = path.resolve()
         return path if path.is_relative_to(repository) and path.is_file() else None
 
-    for pattern in sorted(set(declarations)):
-        if Path(pattern).is_relative_to(prefix):
-            include(str(Path(pattern).relative_to(prefix)))
+    for pattern in sorted(scopes):
+        include(str(Path(pattern).relative_to(prefix)))
     # Include roots are search paths, not ownership of every descendant module.
     # Follow literal includes in all conditional branches without interpreting
     # C++ or guessing feature flags. Macro-selected files remain declarations.
@@ -113,26 +117,34 @@ def select_sdk_files(
                     if path.suffix.lower() in HEADER_SUFFIXES
                     else relative
                 )
+                scopes.add(str(prefix / pattern))
                 include(pattern)
     # Ship complete cluster trees; only declared build inputs drive dependency scans.
     for relative in ("src/app/clusters", "zzz_generated/app-common/clusters"):
         directory = repository / relative
         if not directory.is_dir():
             continue
+        cluster_scope = prefix / relative
+        scopes = {
+            scope for scope in scopes if not Path(scope).is_relative_to(cluster_scope)
+        }
+        scopes.add(str(cluster_scope / "**/*"))
         selected.update(
             str(path.relative_to(repository))
             for path in directory.rglob("*")
             if path.is_file()
         )
-    return selected
+    return sorted(scopes), selected
 
 
 def generate_manifest(
     stage: Path,
     files: set[str],
     repository: Path,
+    *,
+    scopes: list[str],
 ) -> list[str]:
-    """Append generated file rules to checkout metadata for a closed staging tree."""
+    """Append compact file rules to checkout metadata for a closed staging tree."""
     descriptor = stage / "idf_component.yml"
     # The manifest is generated output, never a staged metadata input.
     files = files - {descriptor.name}
@@ -202,8 +214,20 @@ def generate_manifest(
         raise CodegenError(
             f"Manifest base must be a YAML mapping without a 'files' section: {base_path}"
         )
-    # Selection is complete before packing; includes override default exclusions.
-    file_rules = {"files": {"include": ["**/*"], "exclude": ["**/*"]}}
+    includes = set(scopes)
+    owned_trees = (Path("components"), ARTIFACTS_RELATIVE_PATH)
+    for tree in owned_trees:
+        if any(Path(relative).is_relative_to(tree) for relative in files):
+            includes.add(str(tree / "**/*"))
+    covered = {
+        str(path.relative_to(stage))
+        for pattern in includes
+        for path in stage.glob(pattern)
+        if path.is_file()
+    }
+    # Keep isolated payload files explicit. Includes override the default deny.
+    includes.update(files - covered)
+    file_rules = {"files": {"include": sorted(includes), "exclude": ["**/*"]}}
     text = base_text + ("" if base_text.endswith("\n") else "\n")
     text += yaml.safe_dump(file_rules, sort_keys=False)
     if yaml.safe_load(text) != metadata | file_rules:

@@ -37,7 +37,7 @@ from utils.inputs import (
 )
 
 from .payload import load_payload_policy, publication_payload
-from .manifest import generate_manifest, select_sdk_files, tracked_payload
+from .manifest import generate_manifest, sdk_scopes, tracked_payload
 
 SDK_COMPONENTS = (
     "esp_matter",
@@ -168,7 +168,7 @@ def stage_package(
             for path in entry["paths"]
         },
     )
-    selected = select_sdk_files(
+    scopes, selected = sdk_scopes(
         sdk,
         prefix,
         coverage["scopes"],
@@ -189,7 +189,7 @@ def stage_package(
     payload.update(
         str(path.relative_to(source)) for path in artifacts.rglob("*") if path.is_file()
     )
-    includes = generate_manifest(source, payload, repository)
+    includes = generate_manifest(source, payload, repository, scopes=scopes)
     dist = work / "dist"
     run(
         [

@@ -42,7 +42,7 @@ from code_generation.gn_profile import (
     profile_constants,
     profile_domains,
 )
-from publication.manifest import generate_manifest, select_sdk_files, tracked_payload
+from publication.manifest import generate_manifest, sdk_scopes, tracked_payload
 from publication.package import sdk_declarations
 from utils.paths import ARTIFACTS_RELATIVE_PATH, INPUTS_RELATIVE_PATH, TOOL_DIRECTORY
 
@@ -325,7 +325,7 @@ class PublicationTest(unittest.TestCase):
             )
             consumer = work / "component.c"
             consumer.write_text("#include <component/only.h>\nint component(void);\n")
-            selected = select_sdk_files(
+            scopes, selected = sdk_scopes(
                 repository,
                 prefix,
                 coverage["scopes"],
@@ -357,37 +357,45 @@ class PublicationTest(unittest.TestCase):
             for descriptor in (work / "idf_component.yml", stage / "idf_component.yml"):
                 descriptor.write_text(yaml.safe_dump(stale))
             payload.add("idf_component.yml")
-            generate_manifest(stage, payload, work)
+            generate_manifest(stage, payload, work, scopes=scopes)
             descriptor = stage / "idf_component.yml"
             first = descriptor.read_bytes()
             self.assertTrue(first.decode().startswith(base_text))
-            generate_manifest(stage, payload, work)
+            generate_manifest(stage, payload, work, scopes=scopes)
             self.assertEqual(descriptor.read_bytes(), first)
             generated = yaml.safe_load((stage / "idf_component.yml").read_text())
+            self.assertIn(
+                str(prefix / "src/app/clusters/**/*"), generated["files"]["include"]
+            )
             self.assertEqual(
                 {k: v for k, v in generated.items() if k != "files"},
                 {k: v for k, v in metadata.items() if k != "files"},
             )
             base.write_text(base_text.rstrip("\n"))
-            generate_manifest(stage, payload, work)
+            generate_manifest(stage, payload, work, scopes=scopes)
             self.assertEqual(yaml.safe_load(descriptor.read_text()), generated)
             for invalid in ("[]\n", base_text + "files: {}\n", base_text + "...\n"):
                 base.write_text(invalid)
                 with self.assertRaises((CodegenError, yaml.YAMLError)):
-                    generate_manifest(stage, payload, work)
+                    generate_manifest(stage, payload, work, scopes=scopes)
             base.write_text(base_text)
             publisher = Path("tools/managed_component/pipeline.py")
             shutil.copyfile(TOOL_DIRECTORY / "pipeline.py", stage / publisher)
             with self.assertRaisesRegex(CodegenError, "Unselected files"):
-                generate_manifest(stage, payload, work)
+                generate_manifest(stage, payload, work, scopes=scopes)
             with self.assertRaisesRegex(CodegenError, "Publisher-only file"):
-                generate_manifest(stage, payload | {str(publisher)}, work)
+                generate_manifest(stage, payload | {str(publisher)}, work, scopes=scopes)
             (stage / publisher).unlink()
             link = stage / "sdk-link"
             link.symlink_to(repository, target_is_directory=True)
             with self.assertRaisesRegex(CodegenError, "symlinks"):
-                generate_manifest(stage, payload, work)
+                generate_manifest(stage, payload, work, scopes=scopes)
             link.unlink()
+            # These checkout-only paths are outside the generated publication scopes.
+            shutil.copyfile(TOOL_DIRECTORY / "pipeline.py", stage / publisher)
+            unrelated = stage / prefix / next(iter(excluded))
+            unrelated.parent.mkdir(parents=True)
+            unrelated.touch()
             dist = work / "dist"
             run(
                 [
