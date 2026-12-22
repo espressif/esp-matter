@@ -33,7 +33,7 @@ reads = set()
 def opened(event, values):
     if event != 'open' or not isinstance(values[0], (str, bytes)):
         return
-    if values[2] & os.O_WRONLY:
+    if values[2] & os.O_WRONLY:  # codespell:ignore wronly
         return
     path = Path(os.fsdecode(values[0])).resolve()
     if path.is_relative_to(repository):

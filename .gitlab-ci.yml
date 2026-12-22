@@ -813,11 +813,14 @@ check_typos:
     # Use target branch for MR pipelines, fallback to main for branch push pipelines
     - git fetch origin ${CI_MERGE_REQUEST_TARGET_BRANCH_NAME:-main}
     - |
-      FILES=$(git diff --name-only origin/${CI_MERGE_REQUEST_TARGET_BRANCH_NAME:-main}...HEAD)
-      echo "change files: $FILES"
-      if [ -n "$FILES" ]; then
-        ./tools/check_typos.sh $FILES
-      fi
+      set -o pipefail
+      git diff --name-only -z --diff-filter=d "origin/${CI_MERGE_REQUEST_TARGET_BRANCH_NAME:-main}...HEAD" |
+        while IFS= read -r -d '' file; do
+          if [ -f "$file" ]; then
+            printf '%s\0' "$file"
+          fi
+        done |
+        xargs -0 -r ./tools/check_typos.sh
 
     # piggy-backing it here in check-typos to not waste compute
     # Label release branched MRs with versioned labels
