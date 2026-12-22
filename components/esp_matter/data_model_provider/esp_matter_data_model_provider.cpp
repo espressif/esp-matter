@@ -354,7 +354,10 @@ ActionReturnStatus provider::WriteAttribute(const WriteAttributeRequest &request
     reader_copy.Init(accessor.GetReader());
     AttributeValueDecoder decoder_copy(reader_copy, decoder.GetSubjectDescriptor());
     attribute_data_decode_buffer data_buffer(current_val_type);
-    if (decoder_copy.Decode(data_buffer) == CHIP_NO_ERROR) {
+    const CHIP_ERROR decode_error = decoder_copy.Decode(data_buffer);
+    const bool decoded = (decode_error == CHIP_NO_ERROR);
+
+    if (decoded) {
         new_val = data_buffer.get_attr_val();
         // PRE_UPDATE callback
         if (attribute::execute_callback(attribute::PRE_UPDATE, request.path.mEndpointId, request.path.mClusterId,
@@ -363,10 +366,11 @@ ActionReturnStatus provider::WriteAttribute(const WriteAttributeRequest &request
         }
     }
 
-    // Helper to execute POST_UPDATE callback
     auto execute_post_update = [&]() {
-        attribute::execute_callback(attribute::POST_UPDATE, request.path.mEndpointId, request.path.mClusterId,
-                                    request.path.mAttributeId, &new_val);
+        if (decoded) {
+            attribute::execute_callback(attribute::POST_UPDATE, request.path.mEndpointId, request.path.mClusterId,
+                                        request.path.mAttributeId, &new_val);
+        }
     };
 
     // mRegistry handles its own storage
@@ -404,9 +408,12 @@ ActionReturnStatus provider::WriteAttribute(const WriteAttributeRequest &request
         return *aai_result;
     }
 
-    if (new_val.type == ESP_MATTER_VAL_TYPE_INVALID) {
-        // If previous decoding fails we should not call the pre attribute change callback.
-        return Protocols::InteractionModel::Status::Failure;
+    if (!decoded) {
+        if (decode_error == CHIP_IM_GLOBAL_STATUS(ConstraintError) ||
+            decode_error == CHIP_ERROR_INVALID_INTEGER_VALUE) {
+            return Status::ConstraintError;
+        }
+        return Status::Failure;
     }
     // Use set_val_internal with call_callbacks=false since we already called PRE_UPDATE
     status = ClusterPreAttributeChanged(request.path, cluster, new_val);
@@ -414,6 +421,9 @@ ActionReturnStatus provider::WriteAttribute(const WriteAttributeRequest &request
         return status;
     }
     esp_err_t err = attribute::set_val_internal(attribute, &new_val, false);
+    if (err == attribute::k_value_out_of_bounds) {
+        return Status::ConstraintError;
+    }
     if (err == ESP_ERR_NO_MEM) {
         return Protocols::InteractionModel::Status::ResourceExhausted;
     } else if (err != ESP_OK && err != ESP_ERR_NOT_FINISHED) {
