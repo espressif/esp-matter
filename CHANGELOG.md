@@ -1,5 +1,13 @@
 # Changelog for esp_matter component registry
 
+## [1.5.1~1](https://components.espressif.com/components/espressif/esp_matter/versions/1.5.1~1)
+
+#### Packaging
+
+- Regenerated the Matter 1.5.1 managed component with the v1.5 release pipeline.
+- esp-matter commit: 200e5492a3c894145d4e7a42c5ecb70aec49d88c
+- connectedhomeip commit: 2bb86b0e525d33f375f2aa9fabdc21ad4a1238c5
+
 ## [1.5.1](https://components.espressif.com/components/espressif/esp_matter/versions/1.5.1)
 
 #### Features
