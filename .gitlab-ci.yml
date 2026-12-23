@@ -167,7 +167,7 @@ cancel_redundant_pipelines:
   stage: cleanup
   image: python:3.12-slim
   tags:
-    - cancel-pipeline
+    - pn_light
   rules:
     - if: '$CI_PIPELINE_SOURCE == "push" || $CI_PIPELINE_SOURCE == "merge_request_event"'
   script:
