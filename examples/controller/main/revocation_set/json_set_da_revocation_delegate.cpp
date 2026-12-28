@@ -15,6 +15,7 @@
 #include <crypto/CHIPCryptoPAL.h>
 #include <lib/support/Base64.h>
 #include <lib/support/BytesToHex.h>
+#include <lib/support/CodeUtils.h>
 #include <lib/support/Span.h>
 
 using namespace esp_matter::controller::attestation_verification;
@@ -35,8 +36,10 @@ static bool check_issuer_in_revocation_set(const cJSON *set, const ByteSpan &da_
     uint8_t issuerBuf[Crypto::kMaxCertificateDistinguishedNameLength] = {0};
     MutableByteSpan akid(akidBuf);
     MutableByteSpan issuer(issuerBuf);
-    Crypto::ExtractAKIDFromX509Cert(da_cert, akid);
-    Crypto::ExtractIssuerFromX509Cert(da_cert, issuer);
+    // If fail to extract certificate info, it cannot be matched against a revocation
+    // set entry, bailout.
+    VerifyOrReturnValue(Crypto::ExtractAKIDFromX509Cert(da_cert, akid) == CHIP_NO_ERROR, false);
+    VerifyOrReturnValue(Crypto::ExtractIssuerFromX509Cert(da_cert, issuer) == CHIP_NO_ERROR, false);
 
     const char *issuer_skid_str = string_value(cJSON_GetObjectItemCaseSensitive(set, "issuer_subject_key_id"),
                                                Crypto::kAuthorityKeyIdentifierLength * 2);
@@ -76,7 +79,13 @@ static void get_crl_signer_cert_and_delegator(const cJSON *set, MutableByteSpan 
         uint16_t cert_len = Base64Decode(cert_base64, strlen(cert_base64), crl_signer_cert.data());
         if (cert_len != UINT16_MAX) {
             crl_signer_cert.reduce_size(cert_len);
+        } else {
+            // Decode failed: empty the span instead of leaving the full uninitialized buffer, which
+            // would otherwise flow into cross_validate_cert (symmetric with the delegator handling).
+            crl_signer_cert.reduce_size(0);
         }
+    } else {
+        crl_signer_cert.reduce_size(0);
     }
     const char *delegator_base64 = string_value(cJSON_GetObjectItemCaseSensitive(set, "crl_signer_delegator"),
                                                 max_len);
@@ -96,7 +105,8 @@ static bool check_serial_number(const cJSON *set, const ByteSpan &da_cert)
 {
     uint8_t serial_num_buf[Crypto::kMaxCertificateSerialNumberLength] = {0};
     MutableByteSpan serial_num(serial_num_buf);
-    Crypto::ExtractSerialNumberFromX509Cert(da_cert, serial_num);
+    // Bail if the serial number cannot be extracted, rather than comparing the zeroed buffer.
+    VerifyOrReturnValue(Crypto::ExtractSerialNumberFromX509Cert(da_cert, serial_num) == CHIP_NO_ERROR, false);
 
     const cJSON *revoked = cJSON_GetObjectItemCaseSensitive(set, "revoked_serial_numbers");
     if (!cJSON_IsArray(revoked)) {

@@ -1,0 +1,66 @@
+# Branch-owned additions to the GN source inventory. Paths are relative to CHIP.
+# Requirements are independent of Kconfig; property edges use IDF build properties.
+requirements:
+- esp_eth
+- freertos
+- lwip
+- bt
+- mbedtls
+- fatfs
+- app_update
+- console
+- openthread
+- nvs_flash
+- spi_flash
+- esp_system
+- esp_timer
+- spiffs
+- esp_http_client
+- esp_netif
+- vfs
+property_requirements:
+  RAINMAKER_ENABLED: esp_rainmaker
+source_directories:
+- src/app/clusters/*
+- src/app/clusters/*/codegen
+- src/app/icd/client
+- src/app/persistence
+- src/app/server-cluster
+- src/credentials/jcm
+- src/inet
+- third_party/nlfaultinjection/src
+- third_party/uriparser/repo/src
+- zzz_generated/app-common/app-common/zap-generated
+- zzz_generated/app-common/app-common/zap-generated/attributes
+- zzz_generated/chip-tool/zap-generated/cluster/logging
+include_directories:
+- examples/chip-tool
+- src
+- src/app/dynamic_server
+- src/controller
+- src/include
+- src/lib
+- src/lib/dnssd
+- src/platform/ESP32
+- src/platform/ESP32/bluedroid
+- src/platform/ESP32/nimble
+- src/platform/ESP32/route_hook
+- src/platform/OpenThread
+- src/tracing/esp32_diagnostics/include/matter/tracing
+- third_party/jsoncpp/repo/include
+- third_party/nlassert/repo/include
+- third_party/nlfaultinjection/include
+- third_party/nlio/repo/include
+- third_party/pigweed/repo/pw_assert/assert_compatibility_public_overrides
+- third_party/pigweed/repo/pw_assert/public
+- third_party/pigweed/repo/pw_containers/public
+- third_party/pigweed/repo/pw_polyfill/public
+- third_party/pigweed/repo/pw_preprocessor/public
+- third_party/pigweed/repo/pw_toolchain/public
+- third_party/uriparser
+- third_party/uriparser/repo/include
+- zzz_generated/app-common
+- zzz_generated/chip-tool
+runtime_scopes:
+- config/esp32/components/chip/*.cmake
+- src/controller/python/matter/tlv/*.py

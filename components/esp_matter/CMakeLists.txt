@@ -57,7 +57,7 @@ if (CONFIG_ESP_MATTER_ENABLE_MATTER_SERVER)
     list(APPEND SRC_DIRS_LIST "client/binding")
     list(APPEND INCLUDE_DIRS_LIST "client/binding")
     if (CONFIG_ESP_MATTER_ENABLE_DATA_MODEL)
-        include("utils/cluster_select/cluster_dir.cmake")
+        include("${CMAKE_CURRENT_LIST_DIR}/utils/cluster_select/cluster_dir.cmake")
         get_supported_cluster_dirs(SUPPORTED_CLUSTER_DIRS)
         set(CHIP_CLUSTERS_DIR "${MATTER_SDK_PATH}/src/app/clusters")
 

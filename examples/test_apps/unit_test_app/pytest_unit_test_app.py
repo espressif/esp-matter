@@ -53,6 +53,13 @@ def test_ember_read_bounds(dut: Dut) -> None:
 @pytest.mark.host_test
 @pytest.mark.emu
 @pytest.mark.esp32c3
+def test_ember_locate_metadata(dut: Dut) -> None:
+    run_group(dut, "ember_locate_metadata")
+
+
+@pytest.mark.host_test
+@pytest.mark.emu
+@pytest.mark.esp32c3
 def test_update_report(dut: Dut) -> None:
     run_group(dut, "report")
     run_group(dut, "update")
@@ -114,3 +121,32 @@ def test_optional_clusters(dut: Dut) -> None:
 @pytest.mark.esp32c3
 def test_bridge(dut: Dut) -> None:
     run_group(dut, "bridge")
+
+
+@pytest.mark.host_test
+@pytest.mark.emu
+@pytest.mark.esp32c3
+def test_event_info(dut: Dut) -> None:
+    run_group(dut, "event_info")
+
+
+@pytest.mark.host_test
+@pytest.mark.emu
+@pytest.mark.esp32c3
+def test_ota_provider(dut: Dut) -> None:
+    # The HTTPS cases do TLS handshakes with a server on the device itself
+    run_group(dut, "ota_provider", timeout=300)
+
+
+@pytest.mark.host_test
+@pytest.mark.emu
+@pytest.mark.esp32c3
+def test_groupcast_sender(dut: Dut) -> None:
+    run_group(dut, "groupcast_sender")
+
+
+@pytest.mark.host_test
+@pytest.mark.emu
+@pytest.mark.esp32c3
+def test_groupcast_listener(dut: Dut) -> None:
+    run_group(dut, "groupcast_listener")

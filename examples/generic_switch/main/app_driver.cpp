@@ -105,10 +105,11 @@ static void app_driver_button_multipress_ongoing(void *arg, void *data)
     uint32_t cluster_id = Switch::Id;
     uint32_t attribute_id = Switch::Attributes::FeatureMap::Id;
 
-    attribute_t *attribute = attribute::get(endpoint_id, cluster_id, attribute_id);
-
-    esp_matter_attr_val_t val;
-    attribute::get_val(attribute, &val);
+    esp_matter_attr_val_t val = {};
+    if (attribute::get_val(endpoint_id, cluster_id, attribute_id, &val) != ESP_OK) {
+        ESP_LOGE(TAG, "Failed to read Switch FeatureMap, skipping multipress ongoing");
+        return;
+    }
 
     uint32_t feature_map = val.val.u32;
     uint32_t msm_feature_map = switch_cluster::feature::momentary_switch_multi_press::get_id();
@@ -116,8 +117,11 @@ static void app_driver_button_multipress_ongoing(void *arg, void *data)
     if (((feature_map & msm_feature_map) == msm_feature_map) && ((feature_map & as_feature_map) != as_feature_map)) {
         chip::DeviceLayer::SystemLayer().ScheduleLambda([switch_endpoint_id, newPosition]() {
             driver_set_switch_current_position(static_cast<uint16_t>(switch_endpoint_id), newPosition);
-            // MultiPress Ongoing event takes newPosition and current_number_of_presses_counted as event data
-            switch_cluster::event::send_multi_press_ongoing(switch_endpoint_id, newPosition, current_number_of_presses_counted);
+            // MultiPress Ongoing event takes newPosition and current_number_of_presses_counted as event data.
+            // The event field is uint8_t, so clamp the press count instead of letting it wrap.
+            uint8_t presses = current_number_of_presses_counted > UINT8_MAX
+                              ? UINT8_MAX : static_cast<uint8_t>(current_number_of_presses_counted);
+            switch_cluster::event::send_multi_press_ongoing(switch_endpoint_id, newPosition, presses);
         });
     }
 }
@@ -133,10 +137,12 @@ static void app_driver_button_multipress_complete(void *arg, void *data)
     uint32_t cluster_id = Switch::Id;
     uint32_t attribute_id = Switch::Attributes::MultiPressMax::Id;
 
-    attribute_t *attribute = attribute::get(endpoint_id, cluster_id, attribute_id);
-
     esp_matter_attr_val_t val;
-    attribute::get_val(attribute, &val);
+    if (attribute::get_val(endpoint_id, cluster_id, attribute_id, &val) != ESP_OK) {
+        ESP_LOGE(TAG, "Failed to read the MultiPressMax");
+        return;
+    }
+
     uint8_t multipress_max = val.val.u8;
     int total_number_of_presses_counted = (current_number_of_presses_counted > multipress_max) ? 0 : current_number_of_presses_counted;
     chip::DeviceLayer::SystemLayer().ScheduleLambda([switch_endpoint_id, previousPosition, total_number_of_presses_counted]() {
@@ -176,15 +182,19 @@ app_driver_handle_t app_driver_button_init(gpio_button * button)
         }
     }
 
+    esp_err_t reg_err = ESP_OK;
 #if CONFIG_GENERIC_SWITCH_TYPE_LATCHING
-    iot_button_register_cb(handle, BUTTON_PRESS_DOWN, NULL, app_driver_button_switch_latched, button);
+    reg_err |= iot_button_register_cb(handle, BUTTON_PRESS_DOWN, NULL, app_driver_button_switch_latched, button);
 #endif
 
 #if CONFIG_GENERIC_SWITCH_TYPE_MOMENTARY
-    iot_button_register_cb(handle, BUTTON_PRESS_DOWN, NULL, app_driver_button_initial_pressed, button);
-    iot_button_register_cb(handle, BUTTON_PRESS_UP, NULL, app_driver_button_release, button);
-    iot_button_register_cb(handle, BUTTON_PRESS_REPEAT, NULL, app_driver_button_multipress_ongoing, button);
-    iot_button_register_cb(handle, BUTTON_PRESS_REPEAT_DONE, NULL, app_driver_button_multipress_complete, button);
+    reg_err |= iot_button_register_cb(handle, BUTTON_PRESS_DOWN, NULL, app_driver_button_initial_pressed, button);
+    reg_err |= iot_button_register_cb(handle, BUTTON_PRESS_UP, NULL, app_driver_button_release, button);
+    reg_err |= iot_button_register_cb(handle, BUTTON_PRESS_REPEAT, NULL, app_driver_button_multipress_ongoing, button);
+    reg_err |= iot_button_register_cb(handle, BUTTON_PRESS_REPEAT_DONE, NULL, app_driver_button_multipress_complete, button);
 #endif
+    if (reg_err != ESP_OK) {
+        ESP_LOGE(TAG, "Failed to register one or more button callbacks");
+    }
     return (app_driver_handle_t)handle;
 }

@@ -2000,6 +2000,109 @@ attribute_t *create_airflow_direction(cluster_t *cluster, uint8_t value)
 } /* attribute */
 } /* fan_control */
 
+namespace humidistat {
+namespace attribute {
+
+attribute_t *create_supported_modes(cluster_t *cluster, uint8_t *value, uint16_t length, uint16_t count)
+{
+    return esp_matter::attribute::create(cluster, chip::app::Clusters::Humidistat::Attributes::SupportedModes::Id, ATTRIBUTE_FLAG_MANAGED_INTERNALLY,
+                                         esp_matter_attr_val(value, length, count));
+}
+
+attribute_t *create_mode(cluster_t *cluster, uint8_t value)
+{
+    attribute_t *attribute = esp_matter::attribute::create(cluster, chip::app::Clusters::Humidistat::Attributes::Mode::Id,
+                                                           ATTRIBUTE_FLAG_WRITABLE | ATTRIBUTE_FLAG_NONVOLATILE,
+                                                           esp_matter_attr_val(value, esp_matter_attr_val::uint_sub_type::k_enum));
+    esp_matter::attribute::add_bounds(attribute, esp_matter_attr_val((uint8_t)0, esp_matter_attr_val::uint_sub_type::k_enum), esp_matter_attr_val((uint8_t)3, esp_matter_attr_val::uint_sub_type::k_enum));
+    return attribute;
+}
+
+attribute_t *create_system_state(cluster_t *cluster, uint8_t value)
+{
+    attribute_t *attribute = esp_matter::attribute::create(cluster, chip::app::Clusters::Humidistat::Attributes::SystemState::Id, ATTRIBUTE_FLAG_NONVOLATILE,
+                                                           esp_matter_attr_val(value, esp_matter_attr_val::uint_sub_type::k_enum));
+    esp_matter::attribute::add_bounds(attribute, esp_matter_attr_val((uint8_t)0, esp_matter_attr_val::uint_sub_type::k_enum), esp_matter_attr_val((uint8_t)3, esp_matter_attr_val::uint_sub_type::k_enum));
+    return attribute;
+}
+
+attribute_t *create_user_setpoint(cluster_t *cluster, uint8_t value)
+{
+    return esp_matter::attribute::create(cluster, chip::app::Clusters::Humidistat::Attributes::UserSetpoint::Id, ATTRIBUTE_FLAG_WRITABLE | ATTRIBUTE_FLAG_NONVOLATILE,
+                                         esp_matter_attr_val(value));
+}
+
+attribute_t *create_min_setpoint(cluster_t *cluster, uint8_t value)
+{
+    attribute_t *attribute = esp_matter::attribute::create(cluster, chip::app::Clusters::Humidistat::Attributes::MinSetpoint::Id, ATTRIBUTE_FLAG_NONE,
+                                                           esp_matter_attr_val(value));
+    esp_matter::attribute::add_bounds(attribute, esp_matter_attr_val((uint8_t)0), esp_matter_attr_val((uint8_t)99));
+    return attribute;
+}
+
+attribute_t *create_max_setpoint(cluster_t *cluster, uint8_t value)
+{
+    attribute_t *attribute = esp_matter::attribute::create(cluster, chip::app::Clusters::Humidistat::Attributes::MaxSetpoint::Id, ATTRIBUTE_FLAG_NONE,
+                                                           esp_matter_attr_val(value));
+    esp_matter::attribute::add_bounds(attribute, esp_matter_attr_val((uint8_t)0), esp_matter_attr_val((uint8_t)100));
+    return attribute;
+}
+
+attribute_t *create_step(cluster_t *cluster, uint8_t value)
+{
+    attribute_t *attribute = esp_matter::attribute::create(cluster, chip::app::Clusters::Humidistat::Attributes::Step::Id, ATTRIBUTE_FLAG_NONE,
+                                                           esp_matter_attr_val(value));
+    esp_matter::attribute::add_bounds(attribute, esp_matter_attr_val((uint8_t)0), esp_matter_attr_val((uint8_t)100));
+    return attribute;
+}
+
+attribute_t *create_target_setpoint(cluster_t *cluster, uint8_t value)
+{
+    return esp_matter::attribute::create(cluster, chip::app::Clusters::Humidistat::Attributes::TargetSetpoint::Id, ATTRIBUTE_FLAG_NONE, esp_matter_attr_val(value));
+}
+
+attribute_t *create_mist_type(cluster_t *cluster, nullable<uint8_t> value)
+{
+    attribute_t *attribute = esp_matter::attribute::create(cluster, chip::app::Clusters::Humidistat::Attributes::MistType::Id,
+                                                           ATTRIBUTE_FLAG_WRITABLE | ATTRIBUTE_FLAG_NULLABLE | ATTRIBUTE_FLAG_NONVOLATILE,
+                                                           esp_matter_attr_val(value, esp_matter_attr_val::uint_sub_type::k_bitmap));
+    esp_matter::attribute::add_bounds(attribute, esp_matter_attr_val(nullable<uint8_t>(0), esp_matter_attr_val::uint_sub_type::k_bitmap),
+                                      esp_matter_attr_val(nullable<uint8_t>(3), esp_matter_attr_val::uint_sub_type::k_bitmap));
+    return attribute;
+}
+
+attribute_t *create_continuous(cluster_t *cluster, bool value)
+{
+    return esp_matter::attribute::create(cluster, chip::app::Clusters::Humidistat::Attributes::Continuous::Id, ATTRIBUTE_FLAG_WRITABLE | ATTRIBUTE_FLAG_NONVOLATILE,
+                                         esp_matter_attr_val(value));
+}
+
+attribute_t *create_sleep(cluster_t *cluster, bool value)
+{
+    return esp_matter::attribute::create(cluster, chip::app::Clusters::Humidistat::Attributes::Sleep::Id, ATTRIBUTE_FLAG_WRITABLE | ATTRIBUTE_FLAG_NONVOLATILE,
+                                         esp_matter_attr_val(value));
+}
+
+attribute_t *create_optimal(cluster_t *cluster, bool value)
+{
+    return esp_matter::attribute::create(cluster, chip::app::Clusters::Humidistat::Attributes::Optimal::Id, ATTRIBUTE_FLAG_WRITABLE | ATTRIBUTE_FLAG_NONVOLATILE,
+                                         esp_matter_attr_val(value));
+}
+
+attribute_t *create_cond_pump_enabled(cluster_t *cluster, bool value)
+{
+    return esp_matter::attribute::create(cluster, chip::app::Clusters::Humidistat::Attributes::CondPumpEnabled::Id, ATTRIBUTE_FLAG_WRITABLE | ATTRIBUTE_FLAG_NONVOLATILE,
+                                         esp_matter_attr_val(value));
+}
+
+attribute_t *create_cond_run_count(cluster_t *cluster, uint16_t value)
+{
+    return esp_matter::attribute::create(cluster, chip::app::Clusters::Humidistat::Attributes::CondRunCount::Id, ATTRIBUTE_FLAG_NONVOLATILE, esp_matter_attr_val(value));
+}
+
+} /* attribute */
+} /* humidistat */
+
 namespace thermostat {
 namespace attribute {
 

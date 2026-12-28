@@ -78,6 +78,7 @@ esp_err_t app_driver_attribute_update(app_driver_handle_t driver_handle, uint16_
     esp_err_t err = ESP_OK;
     if (endpoint_id == light_endpoint_id) {
         led_driver_handle_t handle = (led_driver_handle_t)driver_handle;
+        VerifyOrReturnError(handle != NULL, ESP_ERR_INVALID_ARG, ESP_LOGE(TAG, "Driver handle is NULL"));
         if (cluster_id == OnOff::Id) {
             if (attribute_id == OnOff::Attributes::OnOff::Id) {
                 if (type == ZCL_BOOLEAN_ATTRIBUTE_TYPE && val_raw_size == sizeof(bool)) {

@@ -66,6 +66,15 @@ static esp_err_t nvs_get_val(const char *nvs_namespace, const char *attribute_ke
             // This function will only be called when recovering the non-volatile attributes during reboot
             // Add we should not decrease the size of the attribute value
             len = std::max(len, static_cast<size_t>(val.val.a.s));
+            // a.s is uint16_t; its max (UINT8_MAX short / UINT16_MAX long) is the reserved null
+            // sentinel, so a storage-controlled length that reaches it would narrow into a.s or
+            // collide with the sentinel. Reject instead of restoring a corrupt/oversized value.
+            uint32_t max_len = (val.type == ESP_MATTER_VAL_TYPE_CHAR_STRING ||
+                                val.type == ESP_MATTER_VAL_TYPE_OCTET_STRING) ? UINT8_MAX : UINT16_MAX;
+            if (len >= max_len) {
+                nvs_close(handle);
+                return ESP_ERR_INVALID_SIZE;
+            }
             bool null_reserve = (val.type == ESP_MATTER_VAL_TYPE_CHAR_STRING) || (val.type == ESP_MATTER_VAL_TYPE_LONG_CHAR_STRING);
             uint8_t *buffer = (uint8_t *)esp_matter_mem_calloc(1, len + (null_reserve ? 1 : 0));
             if (!buffer) {
@@ -156,10 +165,13 @@ static esp_err_t nvs_get_val(const char *nvs_namespace, const char *attribute_ke
     }
 
     if (err == ESP_ERR_NVS_NOT_FOUND) {
-        // Read as blob, if found, write as primitive data type
+        // The legacy blob is the whole struct, whose union may hold a pointer (a.b). Keep the trusted
+        // type so a corrupt/tampered blob can't make the store below dereference a restored pointer.
+        esp_matter_val_type_t trusted_type = val.type;
         size_t len = sizeof(esp_matter_attr_val_t);
         err = nvs_get_blob(handle, attribute_key, &val, &len);
         if (err == ESP_OK) {
+            val.type = trusted_type;
             // found it as a blob, close the handle
             nvs_close(handle);
 

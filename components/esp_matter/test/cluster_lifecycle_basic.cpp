@@ -21,6 +21,7 @@
 #include <clusters/air_quality/integration.h>
 #include <clusters/smoke_co_alarm/integration.h>
 #include <clusters/soil_measurement/integration.h>
+#include <clusters/humidistat/integration.h>
 
 using namespace esp_matter;
 
@@ -381,6 +382,31 @@ TEST_CLUSTER_LIFECYCLE("FlowMeasurement", chip::app::Clusters::FlowMeasurement::
 TEST_CLUSTER_LIFECYCLE("Groups", chip::app::Clusters::Groups::Id, cluster::groups::config_t, cluster::groups::create)
 TEST_CLUSTER_LIFECYCLE("HepaFilterMonitoring", chip::app::Clusters::HepaFilterMonitoring::Id,
                        cluster::hepa_filter_monitoring::config_t, cluster::hepa_filter_monitoring::create)
+static cluster_t *create_humidistat_cluster(endpoint_t *endpoint, cluster::humidistat::config_t *config, uint8_t flags)
+{
+    config->feature_flags = cluster::humidistat::feature::humidifier::get_id() |
+                            cluster::humidistat::feature::cold_mist::get_id() |
+                            cluster::humidistat::feature::sensor::get_id();
+    config->features.sensor.min_setpoint = 10;
+    config->features.sensor.max_setpoint = 90;
+    config->features.sensor.step = 5;
+    config->features.sensor.user_setpoint = 50;
+    config->features.sensor.target_setpoint = 50;
+    return cluster::humidistat::create(endpoint, config, flags);
+}
+
+// After the endpoint is enabled, the integration must have registered the CHIP cluster instance.
+static void assert_humidistat_registered(uint16_t endpoint_id)
+{
+    TEST_ASSERT_NOT_NULL(chip::app::Clusters::Humidistat::FindClusterOnEndpoint(endpoint_id));
+}
+
+TEST_CASE("endpoint lifecycle preserves and frees Humidistat cluster", "[cluster_lifecycle][basic]")
+{
+    verify_cluster_lifecycle_no_heap_leak<cluster::humidistat::config_t>(chip::app::Clusters::Humidistat::Id,
+                                                                         create_humidistat_cluster,
+                                                                         assert_humidistat_registered);
+}
 TEST_CLUSTER_LIFECYCLE("IlluminanceMeasurement", chip::app::Clusters::IlluminanceMeasurement::Id,
                        cluster::illuminance_measurement::config_t, cluster::illuminance_measurement::create)
 TEST_CLUSTER_LIFECYCLE("LaundryDryerControls", chip::app::Clusters::LaundryDryerControls::Id,

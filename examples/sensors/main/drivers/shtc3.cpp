@@ -58,27 +58,31 @@ static esp_err_t shtc3_init_i2c()
 static esp_err_t shtc3_read(uint8_t *data, size_t size)
 {
     i2c_cmd_handle_t cmd = i2c_cmd_link_create();
+    VerifyOrReturnError(cmd != NULL, ESP_ERR_NO_MEM, ESP_LOGE(TAG, "Failed to allocate I2C command link"));
     i2c_master_start(cmd);
     i2c_master_write_byte(cmd, (SHTC3_SENSOR_ADDR << 1) | I2C_MASTER_WRITE, true /* enable_ack */);
     // Read temperature first then humidity, with clock stretching enabled
     i2c_master_write_byte(cmd, 0x7C, true /* enable_ack */);
     i2c_master_write_byte(cmd, 0xA2, true /* enable_ack */);
     i2c_master_stop(cmd);
-    i2c_master_cmd_begin(I2C_MASTER_NUM, cmd, pdMS_TO_TICKS(1000));
+    esp_err_t err = i2c_master_cmd_begin(I2C_MASTER_NUM, cmd, pdMS_TO_TICKS(1000));
     i2c_cmd_link_delete(cmd);
     cmd = NULL;
+    VerifyOrReturnError(err == ESP_OK, err, ESP_LOGE(TAG, "I2C measurement command failed: %d", err));
 
     // Wait for measurement to complete
     vTaskDelay(pdMS_TO_TICKS(15));
 
     cmd = i2c_cmd_link_create();
+    VerifyOrReturnError(cmd != NULL, ESP_ERR_NO_MEM, ESP_LOGE(TAG, "Failed to allocate I2C command link"));
     i2c_master_start(cmd);
     i2c_master_write_byte(cmd, (SHTC3_SENSOR_ADDR << 1) | I2C_MASTER_READ, true /* enable_ack */);
     i2c_master_read(cmd, data, size, I2C_MASTER_LAST_NACK);
     i2c_master_stop(cmd);
-    i2c_master_cmd_begin(I2C_MASTER_NUM, cmd, pdMS_TO_TICKS(1000));
+    err = i2c_master_cmd_begin(I2C_MASTER_NUM, cmd, pdMS_TO_TICKS(1000));
     i2c_cmd_link_delete(cmd);
     cmd = NULL;
+    VerifyOrReturnError(err == ESP_OK, err, ESP_LOGE(TAG, "I2C read failed: %d", err));
 
     return ESP_OK;
 }
@@ -163,12 +167,17 @@ esp_err_t shtc3_sensor_init(shtc3_sensor_config_t *config)
     err = esp_timer_create(&args, &s_ctx.timer);
     if (err != ESP_OK) {
         ESP_LOGE(TAG, "esp_timer_create failed, err:%d", err);
+        i2c_driver_delete(I2C_MASTER_NUM);
         return err;
     }
 
-    err = esp_timer_start_periodic(s_ctx.timer, config->interval_ms * 1000);
+    // Widen to 64-bit before the *1000 so a large interval_ms cannot overflow a 32-bit multiply.
+    err = esp_timer_start_periodic(s_ctx.timer, static_cast<uint64_t>(config->interval_ms) * 1000);
     if (err != ESP_OK) {
         ESP_LOGE(TAG, "esp_timer_start_periodic failed: %d", err);
+        esp_timer_delete(s_ctx.timer);
+        s_ctx.timer = NULL;
+        i2c_driver_delete(I2C_MASTER_NUM);
         return err;
     }
 

@@ -369,7 +369,8 @@ ActionReturnStatus provider::WriteAttribute(const WriteAttributeRequest &request
     // new_val is only valid (and only read) when decoded is true;
     // this single flag gates both PRE_UPDATE here and POST_UPDATE below for every
     // write branch, so a decode failure can never forward an uninitialized new_val to a callback.
-    const bool decoded = (decoder_copy.Decode(data_buffer) == CHIP_NO_ERROR);
+    const CHIP_ERROR decode_error = decoder_copy.Decode(data_buffer);
+    const bool decoded = (decode_error == CHIP_NO_ERROR);
 
     if (decoded) {
         new_val = data_buffer.get_attr_val();
@@ -425,8 +426,10 @@ ActionReturnStatus provider::WriteAttribute(const WriteAttributeRequest &request
     }
 
     if (!decoded) {
-        // Decoding failed earlier; do not proceed with the attribute change.
-        return Protocols::InteractionModel::Status::Failure;
+        if (decode_error == CHIP_IM_GLOBAL_STATUS(ConstraintError) || decode_error == CHIP_ERROR_INVALID_INTEGER_VALUE) {
+            return Status::ConstraintError;
+        }
+        return Status::Failure;
     }
     // Use set_val_internal with call_callbacks=false since we already called PRE_UPDATE
     status = ClusterPreAttributeChanged(request.path, cluster, new_val);
@@ -434,6 +437,9 @@ ActionReturnStatus provider::WriteAttribute(const WriteAttributeRequest &request
         return status;
     }
     esp_err_t err = attribute::set_val_internal(attribute, &new_val, false);
+    if (err == attribute::k_value_out_of_bounds) {
+        return Status::ConstraintError;
+    }
     if (err == ESP_ERR_NO_MEM) {
         return Protocols::InteractionModel::Status::ResourceExhausted;
     } else if (err != ESP_OK && err != ESP_ERR_NOT_FINISHED) {
@@ -598,6 +604,11 @@ CHIP_ERROR provider::EventInfo(const ConcreteEventPath &path, EventEntry &eventI
     if (auto *cluster = mRegistry.Get(path); cluster != nullptr) {
         return cluster->EventInfo(path, eventInfo);
     }
+    // Reject non-existent event paths (return UnsupportedEndpoint/Cluster/Event), matching the
+    // existence check the sibling metadata accessors perform before returning data.
+    Status status = CheckDataModelPath(path);
+    VerifyOrReturnValue(status == Protocols::InteractionModel::Status::Success,
+                        CHIP_ERROR_IM_GLOBAL_STATUS_VALUE(status));
     eventInfo.readPrivilege = MatterGetAccessPrivilegeForReadEvent(path.mClusterId, path.mEventId);
     return CHIP_NO_ERROR;
 }
@@ -761,13 +772,15 @@ Status provider::CheckDataModelPath(const ConcreteEventPath &path)
     return Protocols::InteractionModel::Status::Success;
 }
 
+// This overload is only called from InvokeCommand()
 Status provider::CheckDataModelPath(const chip::app::ConcreteCommandPath path)
 {
     endpoint_t *endpoint = endpoint::get(path.mEndpointId);
     VerifyOrReturnValue(endpoint, Protocols::InteractionModel::Status::UnsupportedEndpoint);
     cluster_t *cluster = cluster::get(endpoint, path.mClusterId);
     VerifyOrReturnValue(cluster != nullptr, Protocols::InteractionModel::Status::UnsupportedCluster);
-    command_t *command = command::get(cluster, path.mCommandId, COMMAND_FLAG_ACCEPTED | COMMAND_FLAG_GENERATED);
+    // Only accepted (client-invocable) commands are valid invoke targets, not generated ones.
+    command_t *command = command::get(cluster, path.mCommandId, COMMAND_FLAG_ACCEPTED);
     VerifyOrReturnValue(command != nullptr, Protocols::InteractionModel::Status::UnsupportedCommand);
     return Protocols::InteractionModel::Status::Success;
 }

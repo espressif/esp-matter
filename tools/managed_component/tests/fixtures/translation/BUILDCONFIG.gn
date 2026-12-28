@@ -1,0 +1,11 @@
+declare_args() {
+  feature = true
+  caption = "base"
+  reassign = false
+  threshold = 9223372036854775807
+  fixture_profile = "auto"
+}
+declare_args() {
+  block_default = feature
+}
+set_default_toolchain("//:test")

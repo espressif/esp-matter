@@ -386,7 +386,8 @@ static esp_err_t encode_tlv_element(const cJSON *val, TLV::TLVWriter &writer, co
         Platform::ScopedMemoryBuffer<uint8_t> byte_str;
         byte_str.Alloc(BASE64_MAX_DECODED_LEN(static_cast<uint16_t>(encoded_len)));
         ESP_RETURN_ON_FALSE(byte_str.Get(), ESP_ERR_NO_MEM, TAG, "No memory");
-        auto decoded_len = Base64Decode(val->valuestring, static_cast<uint16_t>(encoded_len), byte_str.Get());
+        uint16_t decoded_len = Base64Decode(val->valuestring, static_cast<uint16_t>(encoded_len), byte_str.Get());
+        ESP_RETURN_ON_FALSE(decoded_len != UINT16_MAX, ESP_ERR_INVALID_ARG, TAG, "Failed to base64 decode byte string");
         ESP_RETURN_ON_FALSE(writer.PutBytes(tag, byte_str.Get(), decoded_len) == CHIP_NO_ERROR, ESP_FAIL, TAG,
                             "Failed to encode");
         break;

@@ -21,6 +21,8 @@
 #include <transport/raw/GroupcastTesting.h>
 #include <credentials/GroupDataProvider.h>
 #include <data_model_provider/esp_matter_data_model_provider.h>
+#include <esp_matter_data_model.h>
+#include <esp_matter_data_model_priv.h>
 #include <lib/support/CodeUtils.h>
 #include <platform/DefaultTimerDelegate.h>
 
@@ -28,6 +30,7 @@ using namespace chip;
 using namespace chip::app;
 using namespace chip::app::Clusters;
 using namespace chip::app::Clusters::Groupcast::Attributes;
+using namespace esp_matter;
 
 namespace {
 
@@ -40,13 +43,12 @@ void ESPMatterGroupcastClusterServerInitCallback(chip::EndpointId endpointId)
 {
     VerifyOrReturn(endpointId == kRootEndpointId);
     if (!gServer.IsConstructed()) {
-        // Currently we don't support groupcast cluster in our data model; create with Listener (LN) feature only.
-        // TODO: Create from enabled ZAP features once the cluster is in the ESP-Matter data model.
         Credentials::GroupDataProvider * groupDataProvider = Credentials::GetGroupDataProvider();
         VerifyOrDie(groupDataProvider != nullptr);
 
-        BitFlags<chip::app::Clusters::Groupcast::Feature> features;
-        features.Set(chip::app::Clusters::Groupcast::Feature::kListener);
+        cluster_t * groupcast_cluster = cluster::get(endpointId, chip::app::Clusters::Groupcast::Id);
+        VerifyOrReturn(groupcast_cluster != nullptr);
+        BitFlags<chip::app::Clusters::Groupcast::Feature> features(cluster::get_feature_map_value(groupcast_cluster));
 
         gServer.Create(
         GroupcastContext{

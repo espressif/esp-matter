@@ -5,6 +5,7 @@
  */
 #include <unity.h>
 #include <esp_matter.h>
+#include <esp_matter_attr_data_buffer.h>
 #include <esp_matter_core.h>
 #include <esp_matter_data_model_provider.h>
 #include <nvs_flash.h>
@@ -117,4 +118,107 @@ TEST_CASE("write with undecodable value does not fire POST_UPDATE", "[write_post
 
     TEST_ASSERT_FALSE(status.IsSuccess());
     TEST_ASSERT_FALSE(post_update_called);
+}
+
+TEST_CASE("OnLevel rejects 255 and 270 and accepts TLV null", "[write_post_update]")
+{
+    setup();
+
+    constexpr auto on_level = LevelControl::Attributes::OnLevel::Id;
+    auto write_level = [](uint16_t level) {
+        return write_attribute(LevelControl::Id, on_level, [level](chip::TLV::TLVWriter & writer) {
+            TEST_ASSERT_TRUE(writer.Put(chip::TLV::AnonymousTag(), level) == CHIP_NO_ERROR);
+        });
+    };
+
+    TEST_ASSERT_TRUE(write_level(254).IsSuccess());
+    post_update_called = false;
+
+    const uint16_t invalid_levels[] = { 255, 270 };
+    for (uint16_t level : invalid_levels) {
+        auto status = write_level(level);
+        TEST_ASSERT_EQUAL(chip::Protocols::InteractionModel::Status::ConstraintError, status.GetStatusCode().GetStatus());
+        TEST_ASSERT_FALSE(post_update_called);
+    }
+
+    esp_matter_attr_val_t current_value;
+    {
+        chip::DeviceLayer::StackLock lock;
+        TEST_ASSERT_EQUAL(ESP_OK, attribute::get_val(test_endpoint_id, LevelControl::Id, on_level, &current_value));
+    }
+    TEST_ASSERT_EQUAL_UINT8(254, current_value.val.u8);
+
+    auto status = write_attribute(LevelControl::Id, on_level, [](chip::TLV::TLVWriter & writer) {
+        TEST_ASSERT_TRUE(writer.PutNull(chip::TLV::AnonymousTag()) == CHIP_NO_ERROR);
+    });
+    TEST_ASSERT_TRUE(status.IsSuccess());
+    TEST_ASSERT_TRUE(post_update_called);
+    TEST_ASSERT_TRUE(post_update_val.is_null());
+}
+
+TEST_CASE("StartUpColorTemperatureMireds reports ConstraintError above its maximum", "[write_post_update]")
+{
+    setup();
+
+    constexpr auto startup_color_temp = ColorControl::Attributes::StartUpColorTemperatureMireds::Id;
+    auto write_color_temp = [](uint16_t mireds) {
+        return write_attribute(ColorControl::Id, startup_color_temp, [mireds](chip::TLV::TLVWriter & writer) {
+            TEST_ASSERT_TRUE(writer.Put(chip::TLV::AnonymousTag(), mireds) == CHIP_NO_ERROR);
+        });
+    };
+
+    TEST_ASSERT_TRUE(write_color_temp(0xFEFF).IsSuccess());
+    post_update_called = false;
+
+    auto status = write_color_temp(0xFFF0);
+    TEST_ASSERT_EQUAL(chip::Protocols::InteractionModel::Status::ConstraintError, status.GetStatusCode().GetStatus());
+    TEST_ASSERT_FALSE(post_update_called);
+
+    esp_matter_attr_val_t current_value;
+    {
+        chip::DeviceLayer::StackLock lock;
+        auto out_of_range = esp_matter_attr_val(nullable<uint16_t>(0xFFF0));
+        TEST_ASSERT_EQUAL(ESP_ERR_INVALID_ARG, attribute::set_val(test_endpoint_id, ColorControl::Id, startup_color_temp,
+                                                                  &out_of_range));
+        TEST_ASSERT_EQUAL(ESP_OK, attribute::get_val(test_endpoint_id, ColorControl::Id, startup_color_temp, &current_value));
+    }
+    TEST_ASSERT_EQUAL_UINT16(0xFEFF, current_value.val.u16);
+}
+
+template <typename T>
+static void check_integer_null_marker(esp_matter_val_type_t nullable_type)
+{
+    uint8_t buffer[16];
+    chip::TLV::TLVWriter writer;
+    writer.Init(buffer);
+    constexpr T null_marker = chip::app::NumericAttributeTraits<T>::kNullValue;
+    TEST_ASSERT_TRUE(writer.Put(chip::TLV::AnonymousTag(), null_marker) == CHIP_NO_ERROR);
+    TEST_ASSERT_TRUE(writer.PutNull(chip::TLV::AnonymousTag()) == CHIP_NO_ERROR);
+    TEST_ASSERT_TRUE(writer.Finalize() == CHIP_NO_ERROR);
+
+    chip::TLV::TLVReader reader;
+    reader.Init(buffer, writer.GetLengthWritten());
+    TEST_ASSERT_TRUE(reader.Next() == CHIP_NO_ERROR);
+
+    data_model::attribute_data_decode_buffer nullable_value(nullable_type);
+    TEST_ASSERT_TRUE(nullable_value.Decode(reader) == CHIP_IM_GLOBAL_STATUS(ConstraintError));
+    data_model::attribute_data_decode_buffer non_nullable_value(nullable_value.get_attr_val().get_base_type());
+    TEST_ASSERT_TRUE(non_nullable_value.Decode(reader) == CHIP_NO_ERROR);
+    TEST_ASSERT_FALSE(non_nullable_value.get_attr_val().is_null());
+
+    TEST_ASSERT_TRUE(reader.Next() == CHIP_NO_ERROR);
+    TEST_ASSERT_TRUE(nullable_value.Decode(reader) == CHIP_NO_ERROR);
+    TEST_ASSERT_TRUE(nullable_value.get_attr_val().is_null());
+}
+
+TEST_CASE("Nullable integers reject numeric null markers at every width", "[write_post_update]")
+{
+    check_integer_null_marker<uint8_t>(ESP_MATTER_VAL_TYPE_NULLABLE_UINT8);
+    check_integer_null_marker<uint16_t>(ESP_MATTER_VAL_TYPE_NULLABLE_UINT16);
+    check_integer_null_marker<uint32_t>(ESP_MATTER_VAL_TYPE_NULLABLE_UINT32);
+    check_integer_null_marker<uint64_t>(ESP_MATTER_VAL_TYPE_NULLABLE_UINT64);
+    check_integer_null_marker<int8_t>(ESP_MATTER_VAL_TYPE_NULLABLE_INT8);
+    check_integer_null_marker<int16_t>(ESP_MATTER_VAL_TYPE_NULLABLE_INT16);
+    check_integer_null_marker<int32_t>(ESP_MATTER_VAL_TYPE_NULLABLE_INT32);
+    check_integer_null_marker<int64_t>(ESP_MATTER_VAL_TYPE_NULLABLE_INT64);
 }

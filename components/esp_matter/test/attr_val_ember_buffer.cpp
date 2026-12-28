@@ -4,8 +4,14 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+#include <app-common/zap-generated/attribute-type.h>
 #include <esp_matter_attr_val_ember_buffer.h>
 #include <unity.h>
+
+TEST_CASE("array val type maps to ZCL_ARRAY_ATTRIBUTE_TYPE", "[attr_val_ember_buffer]")
+{
+    TEST_ASSERT_EQUAL_UINT8(ZCL_ARRAY_ATTRIBUTE_TYPE, get_ember_attr_type_from_val_type(ESP_MATTER_VAL_TYPE_ARRAY));
+}
 
 TEST_CASE("long string ember size includes two-byte length prefix", "[attr_val_ember_buffer]")
 {

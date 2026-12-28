@@ -558,7 +558,9 @@ int create(uint8_t device_type_index)
         electrical_sensor_config.power_topology.feature_flags = cluster::power_topology::feature::node_topology::get_id();
         electrical_sensor_config.power_topology.delegate = &powerTopologyDelegate;
         auto &epm_config = electrical_sensor_config.with_electrical_power_measurement();
+        static chip::app::Clusters::ElectricalPowerMeasurement::MockElectricalPowerMeasurementDelegate evsePowerDelegate;
         epm_config.feature_flags = esp_matter::cluster::electrical_power_measurement::feature::direct_current::get_id();
+        epm_config.delegate = &evsePowerDelegate;
         esp_matter::endpoint::electrical_sensor::add(ps_endpoint, &electrical_sensor_config);
 
         if (!ps_endpoint) {
@@ -855,6 +857,31 @@ int create(uint8_t device_type_index)
         avsm_config.delegate = &cameraAvStreamManagementDelegate;
         CameraAvStreamManagement::SetConfig(endpoint_id, avsm_config);
         WebRTCTransportProvider::SetDelegate(endpoint_id, &webrtcTransportProviderDelegate);
+        break;
+    }
+    case ESP_MATTER_HUMIDITY_CONDITIONER: {
+        esp_matter::endpoint::humidity_conditioner::config_t humidity_conditioner_config;
+        cluster::humidistat::config_t &humidistat = humidity_conditioner_config.humidistat;
+        humidistat.feature_flags = cluster::humidistat::feature::humidifier::get_id() |
+                                   cluster::humidistat::feature::dehumidifier::get_id() |
+                                   cluster::humidistat::feature::continuous::get_id() |
+                                   cluster::humidistat::feature::sensor::get_id() |
+                                   cluster::humidistat::feature::fan_auto::get_id() |
+                                   cluster::humidistat::feature::optimal::get_id() |
+                                   cluster::humidistat::feature::warm_mist::get_id() |
+                                   cluster::humidistat::feature::cold_mist::get_id() |
+                                   cluster::humidistat::feature::cond_pump::get_id();
+        // The spec gives no default for Mode and SystemState; start in Auto and Idle, as the device is off at boot.
+        humidistat.mode = chip::to_underlying(chip::app::Clusters::Humidistat::ModeEnum::kAuto);
+        humidistat.system_state = chip::to_underlying(chip::app::Clusters::Humidistat::SystemStateEnum::kIdle);
+        humidistat.features.humidifier.mist_type = chip::to_underlying(chip::app::Clusters::Humidistat::MistTypeBitmap::kMistCold);
+        humidistat.features.sensor.min_setpoint = 10;
+        humidistat.features.sensor.max_setpoint = 90;
+        humidistat.features.sensor.step = 5;
+        humidistat.features.sensor.user_setpoint = 50;
+        humidistat.features.sensor.target_setpoint = 50;
+        humidistat.features.optimal.target_setpoint = 50;
+        endpoint = esp_matter::endpoint::humidity_conditioner::create(node, &humidity_conditioner_config, ENDPOINT_FLAG_DESTROYABLE, NULL);
         break;
     }
     default: {

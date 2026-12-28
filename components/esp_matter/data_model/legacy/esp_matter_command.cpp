@@ -2102,6 +2102,17 @@ command_t *create_step(cluster_t *cluster)
 } /* command */
 } /* fan_control */
 
+namespace humidistat {
+namespace command {
+
+command_t *create_set_settings(cluster_t *cluster)
+{
+    return esp_matter::command::create(cluster, chip::app::Clusters::Humidistat::Commands::SetSettings::Id, COMMAND_FLAG_ACCEPTED, NULL);
+}
+
+} /* command */
+} /* humidistat */
+
 namespace resource_monitoring {
 namespace command {
 command_t *create_reset_condition(cluster_t *cluster)

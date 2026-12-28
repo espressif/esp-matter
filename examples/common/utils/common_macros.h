@@ -23,16 +23,23 @@
  *
  * This can be used to remap attribute values to different ranges.
  * Example: To convert the brightness value (0-255) into brightness percentage (0-100) and vice-versa.
+ *
+ * The source value is clamped to the source range: an out-of-range input (for example a
+ * CurrentHue of 255 when the Matter maximum is 254) maps to the destination maximum instead
+ * of overflowing past it.
  */
-#define REMAP_TO_RANGE(value, from, to) ((value * to) / from)
+#define REMAP_TO_RANGE(value, from, to) ((value) >= (from) ? (to) : ((value) * (to) / (from)))
 
 /** Remap attribute values with inverse dependency
  *
  * This can be used to remap attribute values with inverse dependency to different ranges.
  * Example: To convert the temperature mireds into temperature kelvin and vice-versa where the relation between them
  * is: Mireds = 1,000,000/Kelvin.
+ *
+ * Note: arguments must be side-effect-free; "value" is evaluated more than once.
+ * The "value ? value : 1" guard avoids a divide-by-zero when value is 0.
  */
-#define REMAP_TO_RANGE_INVERSE(value, factor) (factor / (value ? value : 1))
+#define REMAP_TO_RANGE_INVERSE(value, factor) ((factor) / ((value) ? (value) : 1))
 
 #define ABORT_APP_ON_FAILURE(x, ...) do {           \
         if (!(unlikely(x))) {                       \

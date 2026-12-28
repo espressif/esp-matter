@@ -50,6 +50,10 @@ CONFIG_LWIP_IPV6_NUM_ADDRESSES=6
 # Client tests use about 6 KiB of main-task stack on ESP32-C3.
 CONFIG_ESP_MAIN_TASK_STACK_SIZE=8192
 
+# OTA provider tests. Their HTTPS server runs on the device, on the lwIP loopback interface.
+CONFIG_ESP_MATTER_OTA_PROVIDER_ENABLED=y
+CONFIG_ESP_HTTPS_SERVER_ENABLE=y
+
 # borrowed from unit-test-app
 CONFIG_FREERTOS_WATCHPOINT_END_OF_STACK=y
 CONFIG_HEAP_POISONING_COMPREHENSIVE=y

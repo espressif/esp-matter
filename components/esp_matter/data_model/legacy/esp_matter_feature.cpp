@@ -2120,6 +2120,215 @@ esp_err_t add(cluster_t *cluster, config_t *config)
 } /* feature */
 } /* fan_control */
 
+namespace humidistat {
+namespace feature {
+
+namespace humidifier {
+
+uint32_t get_id()
+{
+    return (uint32_t)chip::app::Clusters::Humidistat::Feature::kHumidifier;
+}
+
+esp_err_t add(cluster_t *cluster, config_t *config)
+{
+    VerifyOrReturnError(cluster, ESP_ERR_INVALID_ARG, ESP_LOGE(TAG, "Cluster cannot be NULL"));
+    VerifyOrReturnError(config, ESP_ERR_INVALID_ARG, ESP_LOGE(TAG, "Config cannot be NULL"));
+    update_feature_map(cluster, get_id());
+
+    attribute::create_mist_type(cluster, config->mist_type);
+
+    return ESP_OK;
+}
+
+} /* humidifier */
+
+namespace dehumidifier {
+
+uint32_t get_id()
+{
+    return (uint32_t)chip::app::Clusters::Humidistat::Feature::kDehumidifier;
+}
+
+esp_err_t add(cluster_t *cluster)
+{
+    VerifyOrReturnError(cluster, ESP_ERR_INVALID_ARG, ESP_LOGE(TAG, "Cluster cannot be NULL"));
+    update_feature_map(cluster, get_id());
+
+    return ESP_OK;
+}
+
+} /* dehumidifier */
+
+namespace continuous {
+
+uint32_t get_id()
+{
+    return (uint32_t)chip::app::Clusters::Humidistat::Feature::kContinuous;
+}
+
+esp_err_t add(cluster_t *cluster, config_t *config)
+{
+    VerifyOrReturnError(cluster, ESP_ERR_INVALID_ARG, ESP_LOGE(TAG, "Cluster cannot be NULL"));
+    VerifyOrReturnError(config, ESP_ERR_INVALID_ARG, ESP_LOGE(TAG, "Config cannot be NULL"));
+    update_feature_map(cluster, get_id());
+
+    attribute::create_continuous(cluster, config->continuous);
+
+    return ESP_OK;
+}
+
+} /* continuous */
+
+namespace sensor {
+
+uint32_t get_id()
+{
+    return (uint32_t)chip::app::Clusters::Humidistat::Feature::kSensor;
+}
+
+esp_err_t add(cluster_t *cluster, config_t *config)
+{
+    VerifyOrReturnError(cluster, ESP_ERR_INVALID_ARG, ESP_LOGE(TAG, "Cluster cannot be NULL"));
+    VerifyOrReturnError(config, ESP_ERR_INVALID_ARG, ESP_LOGE(TAG, "Config cannot be NULL"));
+    update_feature_map(cluster, get_id());
+
+    attribute::create_user_setpoint(cluster, config->user_setpoint);
+    attribute::create_min_setpoint(cluster, config->min_setpoint);
+    attribute::create_max_setpoint(cluster, config->max_setpoint);
+    attribute::create_step(cluster, config->step);
+    attribute::create_target_setpoint(cluster, config->target_setpoint);
+
+    return ESP_OK;
+}
+
+} /* sensor */
+
+namespace fan_auto {
+
+uint32_t get_id()
+{
+    return (uint32_t)chip::app::Clusters::Humidistat::Feature::kAuto;
+}
+
+esp_err_t add(cluster_t *cluster)
+{
+    VerifyOrReturnError(cluster, ESP_ERR_INVALID_ARG, ESP_LOGE(TAG, "Cluster cannot be NULL"));
+    uint32_t feature_map = get_feature_map_value(cluster);
+    VerifyOrReturnError((feature_map & humidifier::get_id()) && (feature_map & dehumidifier::get_id()) && (feature_map & sensor::get_id()), ESP_ERR_INVALID_ARG,
+                        ESP_LOGE(TAG, "Humidistat Auto requires humidifier, dehumidifier, sensor"));
+    update_feature_map(cluster, get_id());
+
+    return ESP_OK;
+}
+
+} /* fan_auto */
+
+namespace fan_only {
+
+uint32_t get_id()
+{
+    return (uint32_t)chip::app::Clusters::Humidistat::Feature::kFanOnly;
+}
+
+esp_err_t add(cluster_t *cluster)
+{
+    VerifyOrReturnError(cluster, ESP_ERR_INVALID_ARG, ESP_LOGE(TAG, "Cluster cannot be NULL"));
+    update_feature_map(cluster, get_id());
+
+    return ESP_OK;
+}
+
+} /* fan_only */
+
+namespace optimal {
+
+uint32_t get_id()
+{
+    return (uint32_t)chip::app::Clusters::Humidistat::Feature::kOptimal;
+}
+
+esp_err_t add(cluster_t *cluster, config_t *config)
+{
+    VerifyOrReturnError(cluster, ESP_ERR_INVALID_ARG, ESP_LOGE(TAG, "Cluster cannot be NULL"));
+    VerifyOrReturnError(config, ESP_ERR_INVALID_ARG, ESP_LOGE(TAG, "Config cannot be NULL"));
+    uint32_t feature_map = get_feature_map_value(cluster);
+    VerifyOrReturnError((feature_map & sensor::get_id()), ESP_ERR_INVALID_ARG,
+                        ESP_LOGE(TAG, "Humidistat Optimal requires sensor"));
+    update_feature_map(cluster, get_id());
+
+    attribute::create_target_setpoint(cluster, config->target_setpoint);
+    attribute::create_optimal(cluster, config->optimal);
+
+    return ESP_OK;
+}
+
+} /* optimal */
+
+namespace warm_mist {
+
+uint32_t get_id()
+{
+    return (uint32_t)chip::app::Clusters::Humidistat::Feature::kWarmMist;
+}
+
+esp_err_t add(cluster_t *cluster)
+{
+    VerifyOrReturnError(cluster, ESP_ERR_INVALID_ARG, ESP_LOGE(TAG, "Cluster cannot be NULL"));
+    uint32_t feature_map = get_feature_map_value(cluster);
+    VerifyOrReturnError((feature_map & humidifier::get_id()), ESP_ERR_INVALID_ARG,
+                        ESP_LOGE(TAG, "Humidistat WarmMist requires humidifier"));
+    update_feature_map(cluster, get_id());
+
+    return ESP_OK;
+}
+
+} /* warm_mist */
+
+namespace cold_mist {
+
+uint32_t get_id()
+{
+    return (uint32_t)chip::app::Clusters::Humidistat::Feature::kColdMist;
+}
+
+esp_err_t add(cluster_t *cluster)
+{
+    VerifyOrReturnError(cluster, ESP_ERR_INVALID_ARG, ESP_LOGE(TAG, "Cluster cannot be NULL"));
+    uint32_t feature_map = get_feature_map_value(cluster);
+    VerifyOrReturnError((feature_map & humidifier::get_id()), ESP_ERR_INVALID_ARG,
+                        ESP_LOGE(TAG, "Humidistat ColdMist requires humidifier"));
+    update_feature_map(cluster, get_id());
+
+    return ESP_OK;
+}
+
+} /* cold_mist */
+
+namespace cond_pump {
+
+uint32_t get_id()
+{
+    return (uint32_t)chip::app::Clusters::Humidistat::Feature::kCondPump;
+}
+
+esp_err_t add(cluster_t *cluster, config_t *config)
+{
+    VerifyOrReturnError(cluster, ESP_ERR_INVALID_ARG, ESP_LOGE(TAG, "Cluster cannot be NULL"));
+    VerifyOrReturnError(config, ESP_ERR_INVALID_ARG, ESP_LOGE(TAG, "Config cannot be NULL"));
+    update_feature_map(cluster, get_id());
+
+    attribute::create_cond_pump_enabled(cluster, config->cond_pump_enabled);
+    attribute::create_cond_run_count(cluster, config->cond_run_count);
+
+    return ESP_OK;
+}
+
+} /* cond_pump */
+
+} /* feature */
+} /* humidistat */
+
 namespace keypad_input {
 namespace feature {
 

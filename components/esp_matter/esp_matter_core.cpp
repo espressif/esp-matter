@@ -441,7 +441,10 @@ esp_err_t factory_reset()
             if (err != ESP_OK) {
                 ESP_LOGE(TAG, "Failed to erase esp_matter nvs namespace");
             } else {
-                nvs_commit(handle);
+                err = nvs_commit(handle);
+                if (err != ESP_OK) {
+                    ESP_LOGE(TAG, "Failed to commit esp_matter nvs erase");
+                }
             }
             nvs_close(handle);
         }

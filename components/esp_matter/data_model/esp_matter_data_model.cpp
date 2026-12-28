@@ -689,8 +689,9 @@ esp_err_t set_val_internal(attribute_t *attribute, esp_matter_attr_val_t *val, b
                                  current_attribute->attribute_val_type, val->type));
 
     if ((current_attribute->flags & ATTRIBUTE_FLAG_MIN_MAX) && current_attribute->bounds) {
-        if (compare_attr_val_with_bounds(*val, *current_attribute->bounds) != 0) {
-            return ESP_ERR_INVALID_ARG;
+        const int comparison = compare_attr_val_with_bounds(*val, *current_attribute->bounds);
+        if (comparison != 0) {
+            return (comparison == -1 || comparison == 1) ? k_value_out_of_bounds : ESP_ERR_INVALID_ARG;
         }
     }
     esp_matter_attr_val_t temp_val;
@@ -903,6 +904,7 @@ esp_err_t get_val(uint16_t endpoint_id, uint32_t cluster_id, uint32_t attribute_
     VerifyOrReturnValue(reportBuilder.Init(&writer) == CHIP_NO_ERROR, ESP_FAIL);
 
     chip::Access::SubjectDescriptor subjectDescriptor;
+    subjectDescriptor.authMode = chip::Access::AuthMode::kInternalDeviceAccess;
     auto concrete_path = chip::app::ConcreteAttributePath(endpoint_id, cluster_id, attribute_id);
     chip::DataVersion version = chip::DataVersion();
     chip::app::AttributeValueEncoder encoder(reportBuilder, subjectDescriptor, concrete_path, version);
@@ -1009,6 +1011,7 @@ static esp_err_t set_val_via_write_attribute(uint16_t endpoint_id, uint32_t clus
     VerifyOrReturnError(reader.Next() == CHIP_NO_ERROR, ESP_FAIL);
 
     chip::Access::SubjectDescriptor subjectDescriptor;
+    subjectDescriptor.authMode = chip::Access::AuthMode::kInternalDeviceAccess;
     chip::app::ConcreteDataAttributePath data_path(endpoint_id, cluster_id, attribute_id);
     chip::app::DataModel::WriteAttributeRequest request(data_path, subjectDescriptor);
     chip::app::AttributeValueDecoder decoder(reader, subjectDescriptor);
@@ -1050,7 +1053,8 @@ esp_err_t set_val(uint16_t endpoint_id, uint32_t cluster_id, uint32_t attribute_
 
     if (!(sci_served || managed_internally)) {
         // esp-matter-managed attribute: the esp-matter store is the source of truth.
-        return attribute::set_val_internal(attr, val, call_callbacks);
+        esp_err_t err = attribute::set_val_internal(attr, val, call_callbacks);
+        return err == k_value_out_of_bounds ? ESP_ERR_INVALID_ARG : err;
     }
 
     if (writable) {

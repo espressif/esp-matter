@@ -21,6 +21,7 @@
 #include <esp_matter_data_model.h>
 #include <esp_matter_data_model_priv.h>
 #include <app/CommandHandler.h>
+#include <clusters/Groupcast/Enums.h>
 
 static const char *TAG = "data_model";
 
@@ -85,6 +86,16 @@ uint32_t get_feature_map_value(cluster_t *cluster)
 
     VerifyOrReturnValue(attribute::get_val_internal(attribute, &val) == ESP_OK, 0);
     return val.val.u32;
+}
+
+void enable_root_groupcast_sender()
+{
+    cluster_t *groupcast = get(chip::kRootEndpointId, chip::app::Clusters::Groupcast::Id);
+    VerifyOrReturn(groupcast);
+    uint32_t sender = chip::to_underlying(chip::app::Clusters::Groupcast::Feature::kSender);
+    VerifyOrReturn(!(get_feature_map_value(groupcast) & sender));
+    VerifyOrReturn(!is_started(), ESP_LOGW(TAG, "Binding cluster added after start: Groupcast Sender not enabled"));
+    update_feature_map(groupcast, sender);
 }
 
 // simple API to abort cluster creation and return NULL

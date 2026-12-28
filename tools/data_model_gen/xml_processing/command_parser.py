@@ -37,12 +37,13 @@ class CommandParser(ClusterElementBaseParser):
             cluster, feature_map, allowed_commands_ids or [], base_commands or []
         )
 
-    def parse(self, root) -> None:
-        """Parse commands from cluster XML root and add to cluster.commands. Merges base_commands if provided."""
+    def parse(self, root, global_commands=()) -> None:
+        """Parse commands from cluster XML root and global_commands (command elements) and add to
+        cluster.commands. Merges base_commands if provided."""
         logger.debug(
             f"Parsing commands for cluster {safe_get_attr(self.cluster, 'name')}"
         )
-        for elem in root.findall("commands/command"):
+        for elem in root.findall("commands/command") + list(global_commands):
             skip, reason = self.can_skip(elem)
             if skip:
                 logger.debug("Skipping command %s: %s", elem.get("name"), reason)

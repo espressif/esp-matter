@@ -384,6 +384,12 @@ command_t *create_step(cluster_t *cluster);
 } /* command */
 } /* fan_control */
 
+namespace humidistat {
+namespace command {
+command_t *create_set_settings(cluster_t *cluster);
+} /* command */
+} /* humidistat */
+
 namespace resource_monitoring {
 namespace command {
 command_t *create_reset_condition(cluster_t *cluster);

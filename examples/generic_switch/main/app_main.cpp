@@ -129,10 +129,23 @@ static esp_err_t app_attribute_update_cb(attribute::callback_type_t type, uint16
 
 static esp_err_t create_button(struct gpio_button* button, node_t* node)
 {
-    esp_err_t err = ESP_OK;
+    if (node == nullptr) {
+        ESP_LOGE(TAG, "Matter node is NULL");
+        return ESP_FAIL;
+    }
+
+    /* Check button capacity before allocating anything, so a full table leaks nothing. */
+    if (configured_buttons >= CONFIG_MAX_CONFIGURABLE_BUTTONS) {
+        ESP_LOGE(TAG, "Cannot configure more buttons");
+        return ESP_FAIL;
+    }
 
     /* Initialize driver */
     app_driver_handle_t button_handle = app_driver_button_init(button);
+    if (button_handle == NULL) {
+        ESP_LOGE(TAG, "Failed to initialize button driver");
+        return ESP_FAIL;
+    }
 
     /* Create a new endpoint. */
     generic_switch::config_t switch_config;
@@ -146,33 +159,17 @@ static esp_err_t create_button(struct gpio_button* button, node_t* node)
 #endif
 
     endpoint_t *endpoint = generic_switch::create(node, &switch_config, ENDPOINT_FLAG_NONE, button_handle);
+    if (endpoint == nullptr) {
+        ESP_LOGE(TAG, "Failed to create generic switch endpoint");
+        return ESP_FAIL;
+    }
 
     cluster_t* descriptor = cluster::get(endpoint, Descriptor::Id);
     descriptor::feature::tag_list::add(descriptor);
 
-    /* These node and endpoint handles can be used to create/add other endpoints and clusters. */
-    if (!node || !endpoint) {
-        ESP_LOGE(TAG, "Matter node creation failed");
-        err = ESP_FAIL;
-        return err;
-    }
-
-    for (int i = 0; i < configured_buttons; i++) {
-        if (button_list[i].button == button) {
-            break;
-        }
-    }
-
-    /* Check for maximum physical buttons that can be configured. */
-    if (configured_buttons < CONFIG_MAX_CONFIGURABLE_BUTTONS) {
-        button_list[configured_buttons].button = button;
-        button_list[configured_buttons].endpoint = endpoint::get_id(endpoint);
-        configured_buttons++;
-    } else {
-        ESP_LOGI(TAG, "Cannot configure more buttons");
-        err = ESP_FAIL;
-        return err;
-    }
+    button_list[configured_buttons].button = button;
+    button_list[configured_buttons].endpoint = endpoint::get_id(endpoint);
+    configured_buttons++;
 
     static uint16_t generic_switch_endpoint_id = 0;
     generic_switch_endpoint_id = endpoint::get_id(endpoint);
@@ -188,7 +185,7 @@ static esp_err_t create_button(struct gpio_button* button, node_t* node)
     cluster::switch_cluster::feature::momentary_switch_multi_press::add(cluster, &msm);
 #endif
 
-    return err;
+    return ESP_OK;
 }
 
 int get_endpoint(gpio_button* button)
@@ -206,7 +203,12 @@ extern "C" void app_main()
     esp_err_t err = ESP_OK;
 
     /* Initialize the ESP NVS layer */
-    nvs_flash_init();
+    err = nvs_flash_init();
+    if (err == ESP_ERR_NVS_NO_FREE_PAGES || err == ESP_ERR_NVS_NEW_VERSION_FOUND) {
+        ESP_ERROR_CHECK(nvs_flash_erase());
+        err = nvs_flash_init();
+    }
+    ESP_ERROR_CHECK(err);
 
     /* Create a Matter node and add the mandatory Root Node device type on endpoint 0 */
     node::config_t node_config;
@@ -244,9 +246,13 @@ extern "C" void app_main()
 #endif
 
     endpoint_t *ep1 = endpoint::get(1);
-    endpoint::set_semantic_tags(ep1, gEp1TagList, 2);
+    if (ep1 == nullptr || endpoint::set_semantic_tags(ep1, gEp1TagList, 2) != ESP_OK) {
+        ESP_LOGE(TAG, "Failed to set semantic tags on endpoint 1");
+    }
     endpoint_t *ep2 = endpoint::get(2);
-    endpoint::set_semantic_tags(ep2, gEp2TagList, 2);
+    if (ep2 == nullptr || endpoint::set_semantic_tags(ep2, gEp2TagList, 2) != ESP_OK) {
+        ESP_LOGE(TAG, "Failed to set semantic tags on endpoint 2");
+    }
 
 #if CONFIG_ENABLE_CHIP_SHELL
     esp_matter::console::diagnostics_register_commands();

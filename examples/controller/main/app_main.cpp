@@ -58,10 +58,19 @@ static void app_event_cb(const ChipDeviceEvent *event, intptr_t arg)
                 event->Platform.ESPSystemEvent.Id == IP_EVENT_STA_GOT_IP) {
             static bool sThreadBRInitialized = false;
             if (!sThreadBRInitialized) {
-                esp_openthread_set_backbone_netif(esp_netif_get_handle_from_ifkey("WIFI_STA_DEF"));
+                esp_netif_t *backbone_netif = esp_netif_get_handle_from_ifkey("WIFI_STA_DEF");
+                if (backbone_netif == NULL) {
+                    ESP_LOGE(TAG, "Failed to get WIFI_STA_DEF netif; deferring Thread BR init");
+                    break;
+                }
+                esp_openthread_set_backbone_netif(backbone_netif);
                 esp_openthread_lock_acquire(portMAX_DELAY);
-                esp_openthread_border_router_init();
+                esp_err_t br_err = esp_openthread_border_router_init();
                 esp_openthread_lock_release();
+                if (br_err != ESP_OK) {
+                    ESP_LOGE(TAG, "Thread border router init failed: %d; will retry on next got-IP", br_err);
+                    break;
+                }
                 sThreadBRInitialized = true;
             }
         }

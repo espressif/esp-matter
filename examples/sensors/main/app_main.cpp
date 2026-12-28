@@ -37,12 +37,12 @@ static void temp_sensor_notification(uint16_t endpoint_id, float temp, void *use
 {
     // schedule the attribute update so that we can report it from matter thread
     chip::DeviceLayer::SystemLayer().ScheduleLambda([endpoint_id, temp]() {
-        attribute_t * attribute = attribute::get(endpoint_id,
-                                                 TemperatureMeasurement::Id,
-                                                 TemperatureMeasurement::Attributes::MeasuredValue::Id);
-
-        esp_matter_attr_val_t val;
-        attribute::get_val(attribute, &val);
+        esp_matter_attr_val_t val = {};
+        if (attribute::get_val(endpoint_id, TemperatureMeasurement::Id,
+                               TemperatureMeasurement::Attributes::MeasuredValue::Id, &val) != ESP_OK) {
+            ESP_LOGE(TAG, "Failed to read temperature MeasuredValue, skipping update");
+            return;
+        }
         val.val.i16 = static_cast<int16_t>(temp * 100);
 
         attribute::update(endpoint_id, TemperatureMeasurement::Id, TemperatureMeasurement::Attributes::MeasuredValue::Id, &val);
@@ -56,12 +56,12 @@ static void humidity_sensor_notification(uint16_t endpoint_id, float humidity, v
 {
     // schedule the attribute update so that we can report it from matter thread
     chip::DeviceLayer::SystemLayer().ScheduleLambda([endpoint_id, humidity]() {
-        attribute_t * attribute = attribute::get(endpoint_id,
-                                                 RelativeHumidityMeasurement::Id,
-                                                 RelativeHumidityMeasurement::Attributes::MeasuredValue::Id);
-
-        esp_matter_attr_val_t val;
-        attribute::get_val(attribute, &val);
+        esp_matter_attr_val_t val = {};
+        if (attribute::get_val(endpoint_id, RelativeHumidityMeasurement::Id,
+                               RelativeHumidityMeasurement::Attributes::MeasuredValue::Id, &val) != ESP_OK) {
+            ESP_LOGE(TAG, "Failed to read humidity MeasuredValue, skipping update");
+            return;
+        }
         val.val.u16 = static_cast<uint16_t>(humidity * 100);
 
         attribute::update(endpoint_id, RelativeHumidityMeasurement::Id, RelativeHumidityMeasurement::Attributes::MeasuredValue::Id, &val);
@@ -72,12 +72,12 @@ static void occupancy_sensor_notification(uint16_t endpoint_id, bool occupancy, 
 {
     // schedule the attribute update so that we can report it from matter thread
     chip::DeviceLayer::SystemLayer().ScheduleLambda([endpoint_id, occupancy]() {
-        attribute_t * attribute = attribute::get(endpoint_id,
-                                                 OccupancySensing::Id,
-                                                 OccupancySensing::Attributes::Occupancy::Id);
-
-        esp_matter_attr_val_t val;
-        attribute::get_val(attribute, &val);
+        esp_matter_attr_val_t val = {};
+        if (attribute::get_val(endpoint_id, OccupancySensing::Id,
+                               OccupancySensing::Attributes::Occupancy::Id, &val) != ESP_OK) {
+            ESP_LOGE(TAG, "Failed to read Occupancy, skipping update");
+            return;
+        }
         val.val.b = occupancy;
 
         attribute::update(endpoint_id, OccupancySensing::Id, OccupancySensing::Attributes::Occupancy::Id, &val);
@@ -156,10 +156,15 @@ static esp_err_t app_attribute_update_cb(attribute::callback_type_t type, uint16
 extern "C" void app_main()
 {
     /* Initialize the ESP NVS layer */
-    nvs_flash_init();
+    esp_err_t err = nvs_flash_init();
+    if (err == ESP_ERR_NVS_NO_FREE_PAGES || err == ESP_ERR_NVS_NEW_VERSION_FOUND) {
+        ESP_ERROR_CHECK(nvs_flash_erase());
+        err = nvs_flash_init();
+    }
+    ESP_ERROR_CHECK(err);
 
     /* Initialize push button on the dev-kit to reset the device */
-    esp_err_t err = factory_reset_button_register();
+    err = factory_reset_button_register();
     ABORT_APP_ON_FAILURE(ESP_OK == err, ESP_LOGE(TAG, "Failed to initialize reset button, err:%d", err));
 
     /* Create a Matter node and add the mandatory Root Node device type on endpoint 0 */
@@ -216,7 +221,8 @@ extern "C" void app_main()
         .host_config = ESP_OPENTHREAD_DEFAULT_HOST_CONFIG(),
         .port_config = ESP_OPENTHREAD_DEFAULT_PORT_CONFIG(),
     };
-    set_openthread_platform_config(&config);
+    err = set_openthread_platform_config(&config);
+    ABORT_APP_ON_FAILURE(err == ESP_OK, ESP_LOGE(TAG, "Failed to set OpenThread platform config, err:%d", err));
 #endif
 
     /* Matter start */

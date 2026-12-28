@@ -11,6 +11,7 @@
 # WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 # See the License for the specific language governing permissions and
 # limitations under the License.
+import glob
 import os
 import logging
 import xml.etree.ElementTree as ET
@@ -52,6 +53,15 @@ def get_base_and_derived_cluster_files(input_dir):
     return base_cluster_files, derived_cluster_files
 
 
+def load_globals(globals_dir):
+    """Elements defined once for all clusters in globals/*.xml (commands, enums, ...), by tag and name."""
+    elements = {}
+    for file_path in sorted(glob.glob(os.path.join(globals_dir, "*.xml"))):
+        for elem in ET.parse(file_path).getroot():
+            elements.setdefault(elem.tag, {})[elem.get("name")] = elem
+    return elements
+
+
 def write_to_json_file(file_path, data):
     data_list = [item.to_dict() for item in data]
     data_list.sort(key=lambda x: int(x.get("id", "0"), 16))
@@ -69,6 +79,7 @@ def process_cluster_files(
     input_dir,
     output_dir,
     yaml_file_path,
+    global_elements=None,
 ):
     """Process all cluster XML files from input directory and generate intermediate cluster json file.
     First it generates base cluster objects as during parsing of the derived cluster files, the base cluster objects are needed.
@@ -76,6 +87,7 @@ def process_cluster_files(
 
     :param input_dir: Path to the directory containing the cluster XML files.
     :param output_dir: Path to the output directory.
+    :param global_elements: Elements from globals/*.xml (see load_globals).
     :returns: None
 
     """
@@ -88,7 +100,7 @@ def process_cluster_files(
 
     yaml_parser = YamlParser(yaml_file_path)
 
-    cluster_parser = ClusterParser()
+    cluster_parser = ClusterParser(global_elements)
     context = load_cluster_parse_context(output_dir)
     base_clusters = []
     derived_clusters = []
@@ -152,19 +164,22 @@ def process_device_files(input_dir, output_dir):
     write_to_json_file(os.path.join(output_dir, FileNames.DEVICE_JSON.value), devices)
 
 
-def process_single_files(cluster_file, device_file, output_dir, yaml_file_path=None):
+def process_single_files(
+    cluster_file, device_file, output_dir, yaml_file_path=None, global_elements=None
+):
     """Process single cluster and device files and generate intermediate cluster and device json files.
 
     :param cluster_file: Path to the input cluster xml file to process.
     :param device_file: Path to the input device xml file to process.
     :param output_dir: Path to the output directory.
     :param yaml_file_path: Path to the yaml configuration file.
+    :param global_elements: Elements from globals/*.xml (see load_globals).
     :returns: None
     """
     clusters = []
     devices = []
     if cluster_file is not None:
-        cluster_parser = ClusterParser()
+        cluster_parser = ClusterParser(global_elements)
         context = load_cluster_parse_context(output_dir)
         yaml_parser = YamlParser(yaml_file_path)
         # Base cluster objects not available for single file processing

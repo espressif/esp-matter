@@ -15,18 +15,34 @@ namespace app {
 namespace Clusters {
 namespace ElectricalPowerMeasurement {
 
+// ActivePower is the one measurement type that every device must report.
+static const Structs::MeasurementAccuracyRangeStruct::Type kActivePowerAccuracyRanges[] = {
+    {
+        .rangeMin   = -50'000'000, // -50 kW
+        .rangeMax   = 50'000'000,  // 50 kW
+        .percentMax = MakeOptional(static_cast<chip::Percent100ths>(500)),
+    },
+};
+
+static const Structs::MeasurementAccuracyStruct::Type kMeasurementAccuracies[] = {
+    {
+        .measurementType  = MeasurementTypeEnum::kActivePower,
+        .measured         = true,
+        .minMeasuredValue = -50'000'000,
+        .maxMeasuredValue = 50'000'000,
+        .accuracyRanges   = DataModel::List<const Structs::MeasurementAccuracyRangeStruct::Type>(kActivePowerAccuracyRanges),
+    },
+};
+
 PowerModeEnum MockElectricalPowerMeasurementDelegate::GetPowerMode()
 {
-    // Implement your own logic here.
-    ESP_LOGE(LOG_TAG, "%s is not implemented", __func__);
-    return PowerModeEnum::kUnknown;
+    // A device must report AC or DC: Unknown is not a valid mode to report.
+    return PowerModeEnum::kAc;
 }
 
 uint8_t MockElectricalPowerMeasurementDelegate::GetNumberOfMeasurementTypes()
 {
-    // Implement your own logic here.
-    ESP_LOGE(LOG_TAG, "%s is not implemented", __func__);
-    return 0;
+    return MATTER_ARRAY_SIZE(kMeasurementAccuracies);
 }
 
 CHIP_ERROR MockElectricalPowerMeasurementDelegate::StartAccuracyRead()
@@ -38,9 +54,11 @@ CHIP_ERROR MockElectricalPowerMeasurementDelegate::StartAccuracyRead()
 
 CHIP_ERROR MockElectricalPowerMeasurementDelegate::GetAccuracyByIndex(uint8_t index, Structs::MeasurementAccuracyStruct::Type  &accuracy)
 {
-    // Implement your own logic here.
-    ESP_LOGE(LOG_TAG, "%s is not implemented", __func__);
-    return CHIP_ERROR_PROVIDER_LIST_EXHAUSTED;
+    if (index >= MATTER_ARRAY_SIZE(kMeasurementAccuracies)) {
+        return CHIP_ERROR_PROVIDER_LIST_EXHAUSTED;
+    }
+    accuracy = kMeasurementAccuracies[index];
+    return CHIP_NO_ERROR;
 }
 
 CHIP_ERROR MockElectricalPowerMeasurementDelegate::EndAccuracyRead()

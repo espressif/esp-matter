@@ -68,9 +68,8 @@ Percent MockWaterHeaterManagementDelegate::GetTankPercentage()
 
 BoostStateEnum MockWaterHeaterManagementDelegate::GetBoostState()
 {
-    // Implement your own logic here.
-    ESP_LOGE(LOG_TAG, "%s is not implemented", __func__);
-    return BoostStateEnum::kUnknownEnumValue;
+    // A device must report a valid state: the mock never runs a boost.
+    return BoostStateEnum::kInactive;
 }
 
 } // namespace WaterHeaterManagement

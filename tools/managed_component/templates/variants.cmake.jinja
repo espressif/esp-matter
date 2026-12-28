@@ -1,0 +1,26 @@
+function({{ name }} output_prefix)
+  set(_mc_matches 0)
+{% for variant in variants %}
+{% for field in outputs %}
+  set(_mc_variant_{{ field }} "")
+{% endfor %}
+  {{ variant.name }}(_mc_variant)
+  if(_mc_variant_enabled)
+    math(EXPR _mc_matches "${_mc_matches} + 1")
+{% if variant.kind == 'group' %}
+    # A GN group delegates the output to its dependencies.
+    set(${output_prefix}_enabled false PARENT_SCOPE)
+{% else %}
+    set(${output_prefix}_enabled true PARENT_SCOPE)
+{% for field in outputs %}
+    set(${output_prefix}_{{ field }} "${_mc_variant_{{ field }}}" PARENT_SCOPE)
+{% endfor %}
+{% endif %}
+  endif()
+{% endfor %}
+  if(_mc_matches GREATER 1)
+    message(FATAL_ERROR "Multiple GN definitions are active: {{ label }}")
+  elseif(_mc_matches EQUAL 0)
+    set(${output_prefix}_enabled false PARENT_SCOPE)
+  endif()
+endfunction()

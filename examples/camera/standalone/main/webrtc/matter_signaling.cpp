@@ -154,6 +154,28 @@ typedef struct {
 
 // Global client instance
 static MatterSignalingClientData* g_matter_client = NULL;
+// Serializes access to g_matter_client between the KVS thread (matterFree) and the Matter thread
+// (matter_signaling_handle_offer/answer), so the client cannot be deleted mid-use (UAF).
+static SemaphoreHandle_t g_matter_client_mutex = NULL;
+
+// Scoped guard for g_matter_client_mutex: takes the mutex on construction, releases on scope exit.
+class MatterClientLock {
+public:
+    MatterClientLock()
+    {
+        if (g_matter_client_mutex) {
+            xSemaphoreTake(g_matter_client_mutex, portMAX_DELAY);
+        }
+    }
+    ~MatterClientLock()
+    {
+        if (g_matter_client_mutex) {
+            xSemaphoreGive(g_matter_client_mutex);
+        }
+    }
+    MatterClientLock(const MatterClientLock &) = delete;
+    MatterClientLock &operator=(const MatterClientLock &) = delete;
+};
 
 // Dedicated task for WebRTC callbacks with large stack
 static QueueHandle_t g_webrtc_callback_queue = NULL;
@@ -273,7 +295,16 @@ static WEBRTC_STATUS matterInit(void *signaling_cfg, void **ppSignalingClient)
     client_data->on_error = NULL;
     client_data->user_data = 0;
 
-    // Set global client reference
+    // Create the mutex guarding g_matter_client before publishing the global reference.
+    if (g_matter_client_mutex == NULL) {
+        g_matter_client_mutex = xSemaphoreCreateMutex();
+        if (g_matter_client_mutex == NULL) {
+            delete client_data;
+            return WEBRTC_STATUS_NOT_ENOUGH_MEMORY;
+        }
+    }
+
+    // Set global client reference (init runs once before any handler/free can race it).
     g_matter_client = client_data;
 
     // Initialize the dedicated callback task
@@ -419,13 +450,16 @@ static WEBRTC_STATUS matterFree(void *pSignalingClient)
 
     MatterSignalingClientData* client_data = (MatterSignalingClientData*)pSignalingClient;
 
-    // Clear global reference
-    if (g_matter_client == client_data) {
-        g_matter_client = NULL;
+    // Clear global reference and free under the lock so a concurrent handle_offer/answer that is
+    // snapshotting the client cannot observe it mid-delete.
+    {
+        MatterClientLock lock;
+        if (g_matter_client == client_data) {
+            g_matter_client = NULL;
+        }
+        // Free the client data (use delete since we used new)
+        delete client_data;
     }
-
-    // Free the client data (use delete since we used new)
-    delete client_data;
 
     ESP_LOGI(TAG, "Matter signaling client freed");
     return WEBRTC_STATUS_SUCCESS;
@@ -575,18 +609,23 @@ extern "C" WEBRTC_STATUS matter_signaling_handle_offer(uint16_t sessionId, const
 {
     ESP_LOGI(TAG, "Handling offer from Matter: sessionId=%u", sessionId);
 
-    if (g_matter_client == NULL) {
-        ESP_LOGE(TAG, "Matter offer received but g_matter_client is NULL");
-        return WEBRTC_STATUS_INVALID_OPERATION;
+    // Snapshot the client fields under the lock so a concurrent matterFree() on the KVS thread
+    // cannot delete the client out from under us mid-use. Only values are copied (a function
+    // pointer and a uint64), never the client pointer, so they stay valid after the client is freed.
+    uint64_t user_data = 0;
+    WEBRTC_STATUS(*on_msg_received)(uint64_t, webrtc_message_t *) = NULL;
+    bool client_ready = false;
+    {
+        MatterClientLock lock;
+        client_ready = (g_matter_client != NULL && g_matter_client->initialized &&
+                        g_matter_client->on_msg_received != NULL);
+        if (client_ready) {
+            user_data = g_matter_client->user_data;
+            on_msg_received = g_matter_client->on_msg_received;
+        }
     }
-
-    if (!g_matter_client->initialized) {
-        ESP_LOGE(TAG, "Matter offer received but client is not initialized");
-        return WEBRTC_STATUS_INVALID_OPERATION;
-    }
-
-    if (g_matter_client->on_msg_received == NULL) {
-        ESP_LOGE(TAG, "Matter offer received but on_msg_received callback is NULL");
+    if (!client_ready) {
+        ESP_LOGE(TAG, "Matter offer received but client is not ready (null/uninitialized/no callback)");
         return WEBRTC_STATUS_INVALID_OPERATION;
     }
 
@@ -646,8 +685,8 @@ extern "C" WEBRTC_STATUS matter_signaling_handle_offer(uint16_t sessionId, const
     // The callback chain (on_msg_received -> kvs_initializePeerConnection) uses a lot of stack
     callback_work_params params;
     params.msg = webrtc_msg;  // Copy the message structure
-    params.user_data = g_matter_client->user_data;
-    params.on_msg_received = g_matter_client->on_msg_received;
+    params.user_data = user_data;
+    params.on_msg_received = on_msg_received;
 
     // Send to dedicated callback task (which has 64KB stack)
     if (xQueueSend(g_webrtc_callback_queue, &params, pdMS_TO_TICKS(1000)) != pdTRUE) {
@@ -668,18 +707,22 @@ extern "C" WEBRTC_STATUS matter_signaling_handle_answer(uint16_t sessionId, cons
 {
     ESP_LOGI(TAG, "Handling answer from Matter: sessionId=%u", sessionId);
 
-    if (g_matter_client == NULL) {
-        ESP_LOGE(TAG, "Matter answer received but g_matter_client is NULL");
-        return WEBRTC_STATUS_INVALID_OPERATION;
+    // Snapshot client fields under the lock (see matter_signaling_handle_offer) to avoid a UAF race
+    // with matterFree().
+    uint64_t user_data = 0;
+    WEBRTC_STATUS(*on_msg_received)(uint64_t, webrtc_message_t *) = NULL;
+    bool client_ready = false;
+    {
+        MatterClientLock lock;
+        client_ready = (g_matter_client != NULL && g_matter_client->initialized &&
+                        g_matter_client->on_msg_received != NULL);
+        if (client_ready) {
+            user_data = g_matter_client->user_data;
+            on_msg_received = g_matter_client->on_msg_received;
+        }
     }
-
-    if (!g_matter_client->initialized) {
-        ESP_LOGE(TAG, "Matter answer received but client is not initialized");
-        return WEBRTC_STATUS_INVALID_OPERATION;
-    }
-
-    if (g_matter_client->on_msg_received == NULL) {
-        ESP_LOGE(TAG, "Matter answer received but on_msg_received callback is NULL");
+    if (!client_ready) {
+        ESP_LOGE(TAG, "Matter answer received but client is not ready (null/uninitialized/no callback)");
         return WEBRTC_STATUS_INVALID_OPERATION;
     }
 
@@ -716,8 +759,8 @@ extern "C" WEBRTC_STATUS matter_signaling_handle_answer(uint16_t sessionId, cons
     // Schedule callback via dedicated task to avoid stack overflow
     callback_work_params params;
     params.msg = webrtc_msg;  // Copy the message structure
-    params.user_data = g_matter_client->user_data;
-    params.on_msg_received = g_matter_client->on_msg_received;
+    params.user_data = user_data;
+    params.on_msg_received = on_msg_received;
 
     // Send to dedicated callback task (which has 64KB stack)
     if (xQueueSend(g_webrtc_callback_queue, &params, pdMS_TO_TICKS(1000)) != pdTRUE) {
@@ -738,18 +781,22 @@ extern "C" WEBRTC_STATUS matter_signaling_handle_ice_candidate(uint16_t sessionI
 {
     ESP_LOGI(TAG, "Handling ICE candidate from Matter: sessionId=%u", sessionId);
 
-    if (g_matter_client == NULL) {
-        ESP_LOGE(TAG, "Matter ICE candidate received but g_matter_client is NULL");
-        return WEBRTC_STATUS_INVALID_OPERATION;
+    // Snapshot client fields under the lock (see matter_signaling_handle_offer) to avoid a UAF race
+    // with matterFree().
+    uint64_t user_data = 0;
+    WEBRTC_STATUS(*on_msg_received)(uint64_t, webrtc_message_t *) = NULL;
+    bool client_ready = false;
+    {
+        MatterClientLock lock;
+        client_ready = (g_matter_client != NULL && g_matter_client->initialized &&
+                        g_matter_client->on_msg_received != NULL);
+        if (client_ready) {
+            user_data = g_matter_client->user_data;
+            on_msg_received = g_matter_client->on_msg_received;
+        }
     }
-
-    if (!g_matter_client->initialized) {
-        ESP_LOGE(TAG, "Matter ICE candidate received but client is not initialized");
-        return WEBRTC_STATUS_INVALID_OPERATION;
-    }
-
-    if (g_matter_client->on_msg_received == NULL) {
-        ESP_LOGE(TAG, "Matter ICE candidate received but on_msg_received callback is NULL");
+    if (!client_ready) {
+        ESP_LOGE(TAG, "Matter ICE candidate received but client is not ready (null/uninitialized/no callback)");
         return WEBRTC_STATUS_INVALID_OPERATION;
     }
 
@@ -786,8 +833,8 @@ extern "C" WEBRTC_STATUS matter_signaling_handle_ice_candidate(uint16_t sessionI
     // Schedule callback via dedicated task to avoid stack overflow
     callback_work_params params;
     params.msg = webrtc_msg;  // Copy the message structure
-    params.user_data = g_matter_client->user_data;
-    params.on_msg_received = g_matter_client->on_msg_received;
+    params.user_data = user_data;
+    params.on_msg_received = on_msg_received;
 
     // Send to dedicated callback task (which has 64KB stack)
     if (xQueueSend(g_webrtc_callback_queue, &params, pdMS_TO_TICKS(1000)) != pdTRUE) {

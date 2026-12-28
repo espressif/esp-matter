@@ -85,8 +85,9 @@ static CHIP_ERROR FormatCommandFields(chip::ClusterId cluster_id,
                         command_id == Identify::Commands::Identify::Id,
                         CHIP_ERROR_UNSUPPORTED_CHIP_FEATURE);
     VerifyOrReturnError(parameter_count == 1, CHIP_ERROR_INVALID_ARGUMENT);
-    snprintf(output, output_size, "{\"0:OBJ\":{\"0:U16\": %ld}}",
-             strtoul(parameters[0] + 2, NULL, 16));
+    unsigned long field_value = strtoul(parameters[0] + 2, NULL, 16);
+    VerifyOrReturnError(field_value <= UINT16_MAX, CHIP_ERROR_INVALID_ARGUMENT);
+    snprintf(output, output_size, "{\"0:OBJ\":{\"0:U16\": %u}}", static_cast<uint16_t>(field_value));
     has_fields = true;
     return CHIP_NO_ERROR;
 }

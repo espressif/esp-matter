@@ -38,15 +38,20 @@ static void register_backend(intptr_t context)
 
 void enable_insights(const char * insights_auth_key)
 {
+    if (insights_auth_key == nullptr) {
+        ESP_LOGE("Insights", "auth_key cannot be NULL, not enabling ESP Insights");
+        return;
+    }
+
     esp_insights_config_t config = {
         .log_type = ESP_DIAG_LOG_TYPE_ERROR | ESP_DIAG_LOG_TYPE_WARNING | ESP_DIAG_LOG_TYPE_EVENT,
         .auth_key = insights_auth_key,
     };
 
     esp_err_t ret = esp_insights_init(&config);
-
     if (ret != ESP_OK) {
         ESP_LOGE("Insights", "Failed to initialize ESP Insights, err:0x%x", ret);
+        return;
     }
 
     LogErrorOnFailure(chip::DeviceLayer::PlatformMgr().ScheduleWork(register_backend, reinterpret_cast<intptr_t>(nullptr)));

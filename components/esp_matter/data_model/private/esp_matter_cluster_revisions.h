@@ -147,6 +147,10 @@ namespace fan_control {
 constexpr uint16_t cluster_revision = 7;
 } // namespace fan_control
 
+namespace humidistat {
+constexpr uint16_t cluster_revision = 1;
+} // namespace humidistat
+
 namespace thermostat {
 constexpr uint16_t cluster_revision = 12;
 } // namespace thermostat

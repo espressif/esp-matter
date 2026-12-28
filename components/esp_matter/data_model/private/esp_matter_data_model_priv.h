@@ -121,6 +121,14 @@ esp_err_t update_feature_map(cluster_t *cluster, uint32_t value);
  */
 uint32_t get_feature_map_value(cluster_t *cluster);
 
+/** Enable the Groupcast Sender feature on the root node
+ *
+ * Root node GroupcastSenderCond: Sender is mandatory when any endpoint has a Binding server.
+ * Called by binding::create(). Does nothing if the root node has no Groupcast cluster
+ * or once esp_matter::start() has run, since the Groupcast server takes its features at start.
+ */
+void enable_root_groupcast_sender();
+
 /** Abort cluster creation
  *
  * Used in cluster::create(): if the cluster could not be fully set up, this destroys the cluster
@@ -181,6 +189,8 @@ esp_err_t get_val_internal(attribute_t *attribute, esp_matter_attr_val_t *val);
 esp_err_t execute_callback(callback_type_t type, uint16_t endpoint_id, uint32_t cluster_id,
                            uint32_t attribute_id, esp_matter_attr_val_t *val);
 
+inline constexpr esp_err_t k_value_out_of_bounds = 0x10001;
+
 /** Set the attribute value in the esp-matter storage
  *
  * @param[in] attribute Attribute handle.
@@ -188,6 +198,7 @@ esp_err_t execute_callback(callback_type_t type, uint16_t endpoint_id, uint32_t 
  * @param[in] call_callbacks Whether to call attribute change pre/post callbacks.
  *
  * @return ESP_OK on success.
+ * @return k_value_out_of_bounds when the value is outside the attribute bounds.
  * @return error in case of failure.
  */
 esp_err_t set_val_internal(attribute_t *attribute, esp_matter_attr_val_t *val, bool call_callbacks = true);

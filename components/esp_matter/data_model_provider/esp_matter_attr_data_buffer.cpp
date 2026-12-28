@@ -16,10 +16,27 @@
 #include <esp_matter_attribute_utils.h>
 #include <esp_matter_mem.h>
 
+#include <app/data-model/Decode.h>
 #include <lib/support/CodeUtils.h>
 
 namespace esp_matter {
 namespace data_model {
+namespace {
+
+template <typename T>
+CHIP_ERROR decode_integer(chip::TLV::TLVReader &reader, bool is_nullable, T &storage)
+{
+    if (!is_nullable) {
+        return reader.Get(storage);
+    }
+
+    chip::app::DataModel::Nullable<T> value;
+    ReturnErrorOnFailure(chip::app::DataModel::Decode(reader, value));
+    chip::app::DataModel::NullableToStorage(value, storage);
+    return CHIP_NO_ERROR;
+}
+
+} // namespace
 
 CHIP_ERROR attribute_data_decode_buffer::Decode(chip::TLV::TLVReader &reader)
 {
@@ -32,61 +49,21 @@ CHIP_ERROR attribute_data_decode_buffer::Decode(chip::TLV::TLVReader &reader)
         }
         break;
     case ESP_MATTER_VAL_TYPE_UINT8:
-        if (reader.GetType() == chip::TLV::kTLVType_Null && m_attr_val.is_nullable()) {
-            chip::app::NumericAttributeTraits<uint8_t>::SetNull(m_attr_val.val.u8);
-        } else {
-            ReturnErrorOnFailure(reader.Get(m_attr_val.val.u8));
-        }
-        break;
+        return decode_integer(reader, m_attr_val.is_nullable(), m_attr_val.val.u8);
     case ESP_MATTER_VAL_TYPE_UINT16:
-        if (reader.GetType() == chip::TLV::kTLVType_Null && m_attr_val.is_nullable()) {
-            chip::app::NumericAttributeTraits<uint16_t>::SetNull(m_attr_val.val.u16);
-        } else {
-            ReturnErrorOnFailure(reader.Get(m_attr_val.val.u16));
-        }
-        break;
+        return decode_integer(reader, m_attr_val.is_nullable(), m_attr_val.val.u16);
     case ESP_MATTER_VAL_TYPE_UINT32:
-        if (reader.GetType() == chip::TLV::kTLVType_Null && m_attr_val.is_nullable()) {
-            chip::app::NumericAttributeTraits<uint32_t>::SetNull(m_attr_val.val.u32);
-        } else {
-            ReturnErrorOnFailure(reader.Get(m_attr_val.val.u32));
-        }
-        break;
+        return decode_integer(reader, m_attr_val.is_nullable(), m_attr_val.val.u32);
     case ESP_MATTER_VAL_TYPE_UINT64:
-        if (reader.GetType() == chip::TLV::kTLVType_Null && m_attr_val.is_nullable()) {
-            chip::app::NumericAttributeTraits<uint64_t>::SetNull(m_attr_val.val.u64);
-        } else {
-            ReturnErrorOnFailure(reader.Get(m_attr_val.val.u64));
-        }
-        break;
+        return decode_integer(reader, m_attr_val.is_nullable(), m_attr_val.val.u64);
     case ESP_MATTER_VAL_TYPE_INT8:
-        if (reader.GetType() == chip::TLV::kTLVType_Null && m_attr_val.is_nullable()) {
-            chip::app::NumericAttributeTraits<int8_t>::SetNull(m_attr_val.val.i8);
-        } else {
-            ReturnErrorOnFailure(reader.Get(m_attr_val.val.i8));
-        }
-        break;
+        return decode_integer(reader, m_attr_val.is_nullable(), m_attr_val.val.i8);
     case ESP_MATTER_VAL_TYPE_INT16:
-        if (reader.GetType() == chip::TLV::kTLVType_Null && m_attr_val.is_nullable()) {
-            chip::app::NumericAttributeTraits<int16_t>::SetNull(m_attr_val.val.i16);
-        } else {
-            ReturnErrorOnFailure(reader.Get(m_attr_val.val.i16));
-        }
-        break;
+        return decode_integer(reader, m_attr_val.is_nullable(), m_attr_val.val.i16);
     case ESP_MATTER_VAL_TYPE_INT32:
-        if (reader.GetType() == chip::TLV::kTLVType_Null && m_attr_val.is_nullable()) {
-            chip::app::NumericAttributeTraits<int32_t>::SetNull(m_attr_val.val.i32);
-        } else {
-            ReturnErrorOnFailure(reader.Get(m_attr_val.val.i32));
-        }
-        break;
+        return decode_integer(reader, m_attr_val.is_nullable(), m_attr_val.val.i32);
     case ESP_MATTER_VAL_TYPE_INT64:
-        if (reader.GetType() == chip::TLV::kTLVType_Null && m_attr_val.is_nullable()) {
-            chip::app::NumericAttributeTraits<int64_t>::SetNull(m_attr_val.val.i64);
-        } else {
-            ReturnErrorOnFailure(reader.Get(m_attr_val.val.i64));
-        }
-        break;
+        return decode_integer(reader, m_attr_val.is_nullable(), m_attr_val.val.i64);
     case ESP_MATTER_VAL_TYPE_FLOAT:
         if (reader.GetType() == chip::TLV::kTLVType_Null && m_attr_val.is_nullable()) {
             chip::app::NumericAttributeTraits<float>::SetNull(m_attr_val.val.f);
@@ -96,14 +73,17 @@ CHIP_ERROR attribute_data_decode_buffer::Decode(chip::TLV::TLVReader &reader)
         break;
     case ESP_MATTER_VAL_TYPE_CHAR_STRING:
     case ESP_MATTER_VAL_TYPE_LONG_CHAR_STRING: {
-        if (reader.GetType() == chip::TLV::kTLVType_Null) {
+        uint32_t max_len = (m_attr_val.type == ESP_MATTER_VAL_TYPE_CHAR_STRING) ? UINT8_MAX : UINT16_MAX;
+        if (reader.GetType() == chip::TLV::kTLVType_Null && m_attr_val.is_nullable()) {
             m_attr_val.val.a.b = nullptr;
-            m_attr_val.val.a.s = (m_attr_val.type == ESP_MATTER_VAL_TYPE_CHAR_STRING ? 0xFF : 0xFFFF);
+            m_attr_val.val.a.s = max_len;
             m_attr_val.val.a.t = m_attr_val.val.a.s;
             break;
         }
         uint32_t len = reader.GetLength();
-        if (len > 0xFF && m_attr_val.type == ESP_MATTER_VAL_TYPE_CHAR_STRING) {
+        // a.s is uint16_t; its max value (UINT8_MAX for short, UINT16_MAX for long) is reserved as
+        // the null sentinel, so reject any length that reaches it to avoid narrowing / sentinel collision.
+        if (len >= max_len) {
             return CHIP_ERROR_INVALID_ARGUMENT;
         }
         // The allocated buffer will be freed in destructor
@@ -118,14 +98,17 @@ CHIP_ERROR attribute_data_decode_buffer::Decode(chip::TLV::TLVReader &reader)
     }
     case ESP_MATTER_VAL_TYPE_OCTET_STRING:
     case ESP_MATTER_VAL_TYPE_LONG_OCTET_STRING: {
-        if (reader.GetType() == chip::TLV::kTLVType_Null) {
+        uint32_t max_len = (m_attr_val.type == ESP_MATTER_VAL_TYPE_OCTET_STRING) ? UINT8_MAX : UINT16_MAX;
+        if (reader.GetType() == chip::TLV::kTLVType_Null && m_attr_val.is_nullable()) {
             m_attr_val.val.a.b = nullptr;
-            m_attr_val.val.a.s = (m_attr_val.type == ESP_MATTER_VAL_TYPE_OCTET_STRING ? 0xFF : 0xFFFF);
+            m_attr_val.val.a.s = max_len;
             m_attr_val.val.a.t = m_attr_val.val.a.s;
             break;
         }
         uint32_t len = reader.GetLength();
-        if (len > 0xFF && m_attr_val.type == ESP_MATTER_VAL_TYPE_OCTET_STRING) {
+        // a.s is uint16_t; its max value (UINT8_MAX for short, UINT16_MAX for long) is reserved as
+        // the null sentinel, so reject any length that reaches it to avoid narrowing / sentinel collision.
+        if (len >= max_len) {
             return CHIP_ERROR_INVALID_ARGUMENT;
         }
         // The allocated buffer will be freed in destructor

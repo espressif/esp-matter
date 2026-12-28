@@ -646,6 +646,10 @@ CHIP_ERROR BLEManagerImpl::SendWriteRequest(BLE_CONNECTION_OBJECT conId, const C
     const struct peer_chr * chr;
     int rc;
     const struct peer * peer = peer_find(conId);
+    if (peer == nullptr) {
+        ChipLogError(Ble, "Peer not found for connection; cannot send write request");
+        return BLE_ERROR_GATT_WRITE_FAILED;
+    }
 
     chr = peer_chr_find_uuid(peer, (ble_uuid_t *)(&ShortUUID_CHIPoBLEService), (ble_uuid_t *)(&UUID128_CHIPoBLEChar_RX));
     if (chr == nullptr) {
@@ -1154,7 +1158,7 @@ void BLEManagerImpl::HandleRXCharWrite(struct ble_gatt_char_context * param)
     PacketBufferHandle buf = System::PacketBufferHandle::New(data_len, 0);
     VerifyOrExit(!buf.IsNull(), err = CHIP_ERROR_NO_MEMORY);
     VerifyOrExit(buf->AvailableDataLength() >= data_len, err = CHIP_ERROR_BUFFER_TOO_SMALL);
-    ble_hs_mbuf_to_flat(param->ctxt->om, buf->Start(), data_len, NULL);
+    VerifyOrExit(ble_hs_mbuf_to_flat(param->ctxt->om, buf->Start(), data_len, NULL) == 0, err = CHIP_ERROR_INTERNAL);
     buf->SetDataLength(data_len);
 
     // Post an event to the Chip queue to deliver the data into the Chip stack.
@@ -1759,7 +1763,7 @@ CHIP_ERROR BLEManagerImpl::HandleRXNotify(struct ble_gap_event * ble_event)
     System::PacketBufferHandle buf = System::PacketBufferHandle::New(dataLen, 0);
     VerifyOrReturnError(!buf.IsNull(), CHIP_ERROR_NO_MEMORY);
     VerifyOrReturnError(buf->AvailableDataLength() >= dataLen, CHIP_ERROR_BUFFER_TOO_SMALL);
-    ble_hs_mbuf_to_flat(ble_event->notify_rx.om, buf->Start(), dataLen, NULL);
+    VerifyOrReturnError(ble_hs_mbuf_to_flat(ble_event->notify_rx.om, buf->Start(), dataLen, NULL) == 0, CHIP_ERROR_INTERNAL);
     buf->SetDataLength(dataLen);
 
     ChipLogDetail(DeviceLayer, "Indication received, conn = %d", ble_event->notify_rx.conn_handle);

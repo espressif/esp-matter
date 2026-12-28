@@ -178,7 +178,13 @@ void setup_providers()
     set_commissionable_data_provider();
     set_device_instance_info_provider();
     set_device_info_provider();
-    SetDeviceAttestationCredentialsProvider(get_dac_provider());
+    DeviceAttestationCredentialsProvider *dac_provider = get_dac_provider();
+    if (dac_provider == nullptr) {
+        ESP_LOGE(TAG, "DAC provider is NULL; cannot set up device attestation credentials");
+        // abort rather than silently commission when attestation data provider is null
+        abort();
+    }
+    SetDeviceAttestationCredentialsProvider(dac_provider);
 }
 
 } // namespace esp_matter
