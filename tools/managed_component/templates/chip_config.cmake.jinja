@@ -1,0 +1,106 @@
+{% set program %}
+function(managed_component_resolve_args)
+{{ resolver_lines | join('\n') }}
+endfunction()
+{% for function in functions %}
+# {{ function.label }}
+{% if function.wrapper is defined %}
+{{ function.wrapper }}
+{% else %}
+function({{ function.name }} output_prefix)
+  managed_component_assert_profile()
+{{ function.lines | join('\n') }}
+endfunction()
+{% endif %}
+{% endfor %}
+{% endset %}
+# Generated from upstream GN declarations. Do not edit.
+# SDK-configurable values remain runtime inputs; the ESP32 profile is immutable.
+function(managed_component_assert_profile)
+{% for name, value in profile.items() %}
+  if(DEFINED MC_GN_{{ name }} AND NOT "${MC_GN_{{ name }}}" STREQUAL {{ value | cmake }})
+    message(FATAL_ERROR "{{ name }} is fixed by the published ESP32 GN profile")
+  endif()
+{% endfor %}
+{% for name, values in domains.items() %}
+  if(DEFINED MC_GN_{{ name }})
+    set(_mc_allowed {% for value in values %}{{ value | cmake }} {% endfor %})
+    if(NOT "${MC_GN_{{ name }}}" IN_LIST _mc_allowed)
+      message(FATAL_ERROR "{{ name }} is outside the SDK bridge's published argument domain")
+    endif()
+  endif()
+{% endfor %}
+endfunction()
+{% include 'input_validation.cmake.jinja' %}
+{% include 'value_operations.cmake.jinja' %}
+{% include 'actions.cmake.jinja' %}
+# Macros keep defaults and overrides in the resolver scope, including exports.
+macro(_managed_component_check_override name kind)
+  if(DEFINED MC_GN_${name})
+    _managed_component_check_input("${name}" "${kind}")
+  endif()
+endmacro()
+
+macro(_managed_component_capture_override name)
+  if(DEFINED MC_GN_${name})
+    set(_mc_override_${name} "${MC_GN_${name}}")
+  endif()
+endmacro()
+
+macro(_managed_component_begin_defaults)
+  foreach(_mc_name ${ARGN})
+    unset(_mc_default_${_mc_name})
+  endforeach()
+endmacro()
+
+macro(_managed_component_finish_defaults)
+  foreach(_mc_name ${ARGN})
+    if(NOT DEFINED _mc_default_${_mc_name})
+      message(FATAL_ERROR "Undefined GN default: ${_mc_name}")
+    endif()
+    if(DEFINED _mc_override_${_mc_name})
+      set(_mc_resolved_${_mc_name} "${_mc_override_${_mc_name}}")
+    else()
+      set(_mc_resolved_${_mc_name} "${_mc_default_${_mc_name}}")
+    endif()
+  endforeach()
+endmacro()
+
+macro(_managed_component_export_argument name)
+  if(NOT DEFINED _mc_resolved_${name})
+    message(FATAL_ERROR "Unresolved GN argument: ${name}")
+  endif()
+  set(MC_GN_${name} "${_mc_resolved_${name}}" PARENT_SCOPE)
+endmacro()
+
+{{ program }}
+{% if writer %}
+# Reuse the upstream writer, including bool normalization and quoting rules.
+function(managed_component_write_header prefix output_directory rulename python)
+  set(_mc_header "${${prefix}_header_dir}/${${prefix}_header}")
+  if(_mc_header MATCHES "(^/|(^|/)[.][.](/|$))")
+    message(FATAL_ERROR "Unsafe generated header path: ${_mc_header}")
+  endif()
+  get_filename_component(_mc_directory "${output_directory}/${_mc_header}" DIRECTORY)
+  file(MAKE_DIRECTORY "${_mc_directory}")
+  set(_mc_response "--defines")
+  foreach(_mc_definition IN LISTS ${prefix}_defines)
+    string(REPLACE "'" "'\"'\"'" _mc_quoted "${_mc_definition}")
+    string(APPEND _mc_response " '${_mc_quoted}'")
+  endforeach()
+  set(_mc_response_path "${output_directory}/${_mc_header}.rsp")
+  file(WRITE "${_mc_response_path}" "${_mc_response}\n")
+  set(_mc_staged_directory "${output_directory}/.managed-component-tmp")
+  get_filename_component(_mc_staged_parent "${_mc_staged_directory}/${_mc_header}" DIRECTORY)
+  file(MAKE_DIRECTORY "${_mc_staged_parent}")
+  execute_process(COMMAND "${python}" "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/write_buildconfig_header.py"
+    --output "${_mc_header}" --rulename "${rulename}" --gen-dir "${_mc_staged_directory}"
+    --definitions "${_mc_response_path}" RESULT_VARIABLE _mc_result ERROR_VARIABLE _mc_error)
+  if(NOT _mc_result STREQUAL "0")
+    message(FATAL_ERROR "Upstream header writer failed: ${_mc_error}")
+  endif()
+  # COPYONLY preserves the destination timestamp when the bytes are unchanged.
+  configure_file("${_mc_staged_directory}/${_mc_header}" "${output_directory}/${_mc_header}" COPYONLY)
+  file(REMOVE "${_mc_staged_directory}/${_mc_header}")
+endfunction()
+{% endif %}

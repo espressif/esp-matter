@@ -1,0 +1,12 @@
+source_set("selected") {
+  sources = [ "selected.cpp" ]
+  if (feature) {
+    public_deps = [ ":bridge" ]
+  }
+}
+source_set("bridge") {
+  public_deps = [ "${chip_root}/src/provider:headers" ]
+}
+source_set("excluded") {
+  sources = [ "excluded.cpp" ]
+}

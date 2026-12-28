@@ -791,6 +791,20 @@ deploy_docs_production:
         DOCS_DEPLOY_PATH: "$DOCS_PROD_PATH"
         DOCS_DEPLOY_URL_BASE: "https://$DOCS_PROD_SERVER/$DOCS_PROD_PATH"
 
+managed_component_checks:
+  image: $CI_DOCKER_REGISTRY/esp-env-v6.0:1
+  stage: check_typos
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event" || $CI_PIPELINE_SOURCE == "push" || $CI_COMMIT_BRANCH == "main"
+  script:
+    - git submodule update --init --depth 1 connectedhomeip/connectedhomeip
+    - apt-get update -qq
+    - apt-get install -y -qq --no-install-recommends build-essential cmake generate-ninja ninja-build
+    - python -m pip install -r tools/managed_component/requirements.txt idf-component-manager
+    - python -m unittest discover -s tools/managed_component/tests -v
+  tags:
+    - build
+
 check_typos:
   image: $CI_DOCKER_REGISTRY/esp-env-v6.0:1
   stage: check_typos
@@ -799,11 +813,14 @@ check_typos:
     # Use target branch for MR pipelines, fallback to main for branch push pipelines
     - git fetch origin ${CI_MERGE_REQUEST_TARGET_BRANCH_NAME:-main}
     - |
-      FILES=$(git diff --name-only origin/${CI_MERGE_REQUEST_TARGET_BRANCH_NAME:-main}...HEAD)
-      echo "change files: $FILES"
-      if [ -n "$FILES" ]; then
-        ./tools/check_typos.sh $FILES
-      fi
+      set -o pipefail
+      git diff --name-only -z --diff-filter=d "origin/${CI_MERGE_REQUEST_TARGET_BRANCH_NAME:-main}...HEAD" |
+        while IFS= read -r -d '' file; do
+          if [ -f "$file" ]; then
+            printf '%s\0' "$file"
+          fi
+        done |
+        xargs -0 -r ./tools/check_typos.sh
 
     # piggy-backing it here in check-typos to not waste compute
     # Label release branched MRs with versioned labels

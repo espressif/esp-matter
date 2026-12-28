@@ -18,7 +18,7 @@ if (CONFIG_ESP_MATTER_ENABLE_MATTER_SERVER)
                                  "${MATTER_SDK_PATH}/src/app/persistence"
                                  "${MATTER_SDK_PATH}/src/app/server-cluster")
     if (CONFIG_ESP_MATTER_ENABLE_DATA_MODEL)
-        include("utils/cluster_select/cluster_dir.cmake")
+        include("${CMAKE_CURRENT_LIST_DIR}/utils/cluster_select/cluster_dir.cmake")
         get_supported_cluster_dirs(SUPPORTED_CLUSTER_DIRS)
         foreach(CLUSTER_DIR ${SUPPORTED_CLUSTER_DIRS})
             # If the cluster directory has .c/.cpp file, add it to SRC_DIRS_LIST

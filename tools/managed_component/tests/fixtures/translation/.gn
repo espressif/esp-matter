@@ -1,0 +1,2 @@
+buildconfig = "//BUILDCONFIG.gn"
+default_args = { fixture_profile = "publisher" }

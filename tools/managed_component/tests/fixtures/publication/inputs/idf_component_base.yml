@@ -1,0 +1,4 @@
+version: 0.0.1
+description: Publication {{ contract }} fixture
+# This component has no managed dependencies.
+dependencies: {}

@@ -1,3 +1,5 @@
 [codespell]
+# Generated snapshots preserve upstream GN names and spelling verbatim.
+skip = tools/managed_component/artifacts/*,./tools/managed_component/artifacts/*
 ignore-regex = _
 ignore-words-list = ot, bootup, requestor, pase, lits, kNo, currenty, rsource, CurrentY
