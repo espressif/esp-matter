@@ -42,11 +42,28 @@ uint32_t get_id();
 esp_err_t add(cluster_t *cluster);
 } /* protected_messages */
 
+namespace spoken_messages {
+uint32_t get_id();
+esp_err_t add(cluster_t *cluster);
+} /* spoken_messages */
+
+namespace audio_messages {
+uint32_t get_id();
+esp_err_t add(cluster_t *cluster);
+} /* audio_messages */
+
+namespace multi_modal_messages {
+uint32_t get_id();
+esp_err_t add(cluster_t *cluster);
+} /* multi_modal_messages */
+
 } /* feature */
 
 namespace attribute {
 attribute_t *create_messages(cluster_t *cluster, uint8_t * value, uint16_t length, uint16_t count);
 attribute_t *create_active_message_i_ds(cluster_t *cluster, uint8_t * value, uint16_t length, uint16_t count);
+attribute_t *create_supported_language_codes(cluster_t *cluster, uint8_t * value, uint16_t length, uint16_t count);
+attribute_t *create_supported_mime_types(cluster_t *cluster, uint8_t * value, uint16_t length, uint16_t count);
 } /* attribute */
 
 namespace command {
@@ -58,6 +75,7 @@ namespace event {
 event_t *create_message_queued(cluster_t *cluster);
 event_t *create_message_presented(cluster_t *cluster);
 event_t *create_message_complete(cluster_t *cluster);
+event_t *create_message_not_presented(cluster_t *cluster);
 } /* event */
 
 typedef struct config {

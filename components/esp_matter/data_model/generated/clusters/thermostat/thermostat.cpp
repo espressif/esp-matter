@@ -90,6 +90,7 @@ esp_err_t add(cluster_t *cluster, config_t *config)
     attribute::create_occupancy(cluster, config->occupancy);
     attribute::create_unoccupied_cooling_setpoint(cluster, config->unoccupied_cooling_setpoint);
     attribute::create_unoccupied_heating_setpoint(cluster, config->unoccupied_heating_setpoint);
+    event::create_occupancy_change(cluster);
 
     return ESP_OK;
 }
@@ -107,6 +108,8 @@ esp_err_t add(cluster_t *cluster, config_t *config)
     VerifyOrReturnError(config, ESP_ERR_INVALID_ARG);
     update_feature_map(cluster, get_id());
     attribute::create_min_setpoint_dead_band(cluster, config->min_setpoint_dead_band);
+    attribute::create_thermostat_running_mode(cluster, config->thermostat_running_mode);
+    event::create_running_mode_change(cluster);
 
     return ESP_OK;
 }
@@ -122,6 +125,10 @@ esp_err_t add(cluster_t *cluster)
 {
     VerifyOrReturnError(cluster, ESP_ERR_INVALID_ARG);
     update_feature_map(cluster, get_id());
+    event_t *local_temperature_change = esp_matter::event::get(cluster, event::LocalTemperatureChange::Id);
+    if (local_temperature_change) {
+        esp_matter::event::destroy(cluster, local_temperature_change);
+    }
 
     return ESP_OK;
 }
@@ -147,6 +154,7 @@ esp_err_t add(cluster_t *cluster, config_t *config)
     command::create_set_active_schedule_request(cluster);
     command::create_atomic_response(cluster);
     command::create_atomic_request(cluster);
+    event::create_active_schedule_change(cluster);
 
     return ESP_OK;
 }
@@ -170,10 +178,36 @@ esp_err_t add(cluster_t *cluster, config_t *config)
     command::create_set_active_preset_request(cluster);
     command::create_atomic_response(cluster);
     command::create_atomic_request(cluster);
+    event::create_active_preset_change(cluster);
 
     return ESP_OK;
 }
 } /* presets */
+
+namespace events {
+uint32_t get_id()
+{
+    return Events::Id;
+}
+
+esp_err_t add(cluster_t *cluster, config_t *config)
+{
+    VerifyOrReturnError(cluster, ESP_ERR_INVALID_ARG);
+    VerifyOrReturnError(config, ESP_ERR_INVALID_ARG);
+    update_feature_map(cluster, get_id());
+    attribute::create_thermostat_running_mode(cluster, config->thermostat_running_mode);
+    event::create_system_mode_change(cluster);
+    event::create_local_temperature_change(cluster);
+    event::create_occupancy_change(cluster);
+    event::create_setpoint_change(cluster);
+    event::create_running_state_change(cluster);
+    event::create_running_mode_change(cluster);
+    event::create_active_schedule_change(cluster);
+    event::create_active_preset_change(cluster);
+
+    return ESP_OK;
+}
+} /* events */
 
 namespace thermostat_suggestions {
 uint32_t get_id()
@@ -199,6 +233,29 @@ esp_err_t add(cluster_t *cluster, config_t *config)
     return ESP_OK;
 }
 } /* thermostat_suggestions */
+
+namespace thermostat_sensors {
+uint32_t get_id()
+{
+    return ThermostatSensors::Id;
+}
+
+esp_err_t add(cluster_t *cluster, config_t *config)
+{
+    VerifyOrReturnError(cluster, ESP_ERR_INVALID_ARG);
+    VerifyOrReturnError(config, ESP_ERR_INVALID_ARG);
+    update_feature_map(cluster, get_id());
+    attribute::create_number_of_sensor_schedule_transitions(cluster, config->number_of_sensor_schedule_transitions);
+    attribute::create_sensors(cluster, NULL, 0, 0);
+    attribute::create_available_sensor_handles(cluster, NULL, 0, 0);
+    attribute::create_enabled_sensor_handles(cluster, NULL, 0, 0);
+    attribute::create_sensor_schedule(cluster, NULL, 0, 0);
+    command::create_atomic_response(cluster);
+    command::create_atomic_request(cluster);
+
+    return ESP_OK;
+}
+} /* thermostat_sensors */
 
 } /* feature */
 
@@ -544,6 +601,51 @@ attribute_t *create_thermostat_suggestion_not_following_reason(cluster_t *cluste
     return attribute;
 }
 
+attribute_t *create_critical_freeze_protection(cluster_t *cluster, bool value)
+{
+    return esp_matter::attribute::create(cluster, CriticalFreezeProtection::Id, ATTRIBUTE_FLAG_NONVOLATILE, esp_matter_attr_val(value));
+}
+
+attribute_t *create_critical_overheat_protection(cluster_t *cluster, bool value)
+{
+    return esp_matter::attribute::create(cluster, CriticalOverheatProtection::Id, ATTRIBUTE_FLAG_NONVOLATILE, esp_matter_attr_val(value));
+}
+
+attribute_t *create_sensors(cluster_t *cluster, uint8_t *value, uint16_t length, uint16_t count)
+{
+    uint32_t feature_map = get_feature_map_value(cluster);
+    VerifyOrReturnValue(has_feature(thermostat_sensors), NULL);
+    return esp_matter::attribute::create(cluster, Sensors::Id, ATTRIBUTE_FLAG_MANAGED_INTERNALLY, esp_matter_attr_val(value, length, count));
+}
+
+attribute_t *create_available_sensor_handles(cluster_t *cluster, uint8_t *value, uint16_t length, uint16_t count)
+{
+    uint32_t feature_map = get_feature_map_value(cluster);
+    VerifyOrReturnValue(has_feature(thermostat_sensors), NULL);
+    return esp_matter::attribute::create(cluster, AvailableSensorHandles::Id, ATTRIBUTE_FLAG_WRITABLE | ATTRIBUTE_FLAG_MANAGED_INTERNALLY | ATTRIBUTE_FLAG_NONVOLATILE, esp_matter_attr_val(value, length, count));
+}
+
+attribute_t *create_enabled_sensor_handles(cluster_t *cluster, uint8_t *value, uint16_t length, uint16_t count)
+{
+    uint32_t feature_map = get_feature_map_value(cluster);
+    VerifyOrReturnValue(has_feature(thermostat_sensors), NULL);
+    return esp_matter::attribute::create(cluster, EnabledSensorHandles::Id, ATTRIBUTE_FLAG_WRITABLE | ATTRIBUTE_FLAG_MANAGED_INTERNALLY | ATTRIBUTE_FLAG_NONVOLATILE, esp_matter_attr_val(value, length, count));
+}
+
+attribute_t *create_number_of_sensor_schedule_transitions(cluster_t *cluster, uint8_t value)
+{
+    uint32_t feature_map = get_feature_map_value(cluster);
+    VerifyOrReturnValue(has_feature(thermostat_sensors), NULL);
+    return esp_matter::attribute::create(cluster, NumberOfSensorScheduleTransitions::Id, ATTRIBUTE_FLAG_NONE, esp_matter_attr_val(value));
+}
+
+attribute_t *create_sensor_schedule(cluster_t *cluster, uint8_t *value, uint16_t length, uint16_t count)
+{
+    uint32_t feature_map = get_feature_map_value(cluster);
+    VerifyOrReturnValue(has_feature(thermostat_sensors), NULL);
+    return esp_matter::attribute::create(cluster, SensorSchedule::Id, ATTRIBUTE_FLAG_WRITABLE | ATTRIBUTE_FLAG_MANAGED_INTERNALLY | ATTRIBUTE_FLAG_NONVOLATILE, esp_matter_attr_val(value, length, count));
+}
+
 } /* attribute */
 namespace command {
 command_t *create_setpoint_raise_lower(cluster_t *cluster)
@@ -589,18 +691,77 @@ command_t *create_remove_thermostat_suggestion(cluster_t *cluster)
 command_t *create_atomic_response(cluster_t *cluster)
 {
     uint32_t feature_map = get_feature_map_value(cluster);
-    VerifyOrReturnValue(((has_feature(presets)) || (has_feature(matter_schedule_configuration))), NULL);
+    VerifyOrReturnValue(((has_feature(presets)) || (has_feature(matter_schedule_configuration)) || (has_feature(thermostat_sensors))), NULL);
     return esp_matter::command::create(cluster, AtomicResponse::Id, COMMAND_FLAG_GENERATED, NULL);
 }
 
 command_t *create_atomic_request(cluster_t *cluster)
 {
     uint32_t feature_map = get_feature_map_value(cluster);
-    VerifyOrReturnValue(((has_feature(presets)) || (has_feature(matter_schedule_configuration))), NULL);
+    VerifyOrReturnValue(((has_feature(presets)) || (has_feature(matter_schedule_configuration)) || (has_feature(thermostat_sensors))), NULL);
     return esp_matter::command::create(cluster, AtomicRequest::Id, COMMAND_FLAG_ACCEPTED, NULL);
 }
 
 } /* command */
+
+namespace event {
+event_t *create_system_mode_change(cluster_t *cluster)
+{
+    uint32_t feature_map = get_feature_map_value(cluster);
+    VerifyOrReturnValue(has_feature(events), NULL);
+    return esp_matter::event::create(cluster, SystemModeChange::Id);
+}
+
+event_t *create_local_temperature_change(cluster_t *cluster)
+{
+    uint32_t feature_map = get_feature_map_value(cluster);
+    VerifyOrReturnValue(((has_feature(events)) && (!(has_feature(local_temperature_not_exposed)))), NULL);
+    return esp_matter::event::create(cluster, LocalTemperatureChange::Id);
+}
+
+event_t *create_occupancy_change(cluster_t *cluster)
+{
+    uint32_t feature_map = get_feature_map_value(cluster);
+    VerifyOrReturnValue(((has_feature(events)) && (has_feature(occupancy))), NULL);
+    return esp_matter::event::create(cluster, OccupancyChange::Id);
+}
+
+event_t *create_setpoint_change(cluster_t *cluster)
+{
+    uint32_t feature_map = get_feature_map_value(cluster);
+    VerifyOrReturnValue(has_feature(events), NULL);
+    return esp_matter::event::create(cluster, SetpointChange::Id);
+}
+
+event_t *create_running_state_change(cluster_t *cluster)
+{
+    uint32_t feature_map = get_feature_map_value(cluster);
+    VerifyOrReturnValue(has_feature(events), NULL);
+    return esp_matter::event::create(cluster, RunningStateChange::Id);
+}
+
+event_t *create_running_mode_change(cluster_t *cluster)
+{
+    uint32_t feature_map = get_feature_map_value(cluster);
+    VerifyOrReturnValue(((has_feature(events)) && (has_feature(auto_mode))), NULL);
+    return esp_matter::event::create(cluster, RunningModeChange::Id);
+}
+
+event_t *create_active_schedule_change(cluster_t *cluster)
+{
+    uint32_t feature_map = get_feature_map_value(cluster);
+    VerifyOrReturnValue(((has_feature(events)) && (has_feature(matter_schedule_configuration))), NULL);
+    return esp_matter::event::create(cluster, ActiveScheduleChange::Id);
+}
+
+event_t *create_active_preset_change(cluster_t *cluster)
+{
+    uint32_t feature_map = get_feature_map_value(cluster);
+    VerifyOrReturnValue(((has_feature(events)) && (has_feature(presets))), NULL);
+    return esp_matter::event::create(cluster, ActivePresetChange::Id);
+}
+
+} /* event */
 
 const function_generic_t *function_list = NULL;
 
@@ -657,10 +818,18 @@ cluster_t *create(endpoint_t *endpoint, config_t *config, uint8_t flags)
         if (feature_map & feature::presets::get_id()) {
             VerifyOrReturnValue(feature::presets::add(cluster, &(config->features.presets)) == ESP_OK, ABORT_CLUSTER_CREATE(cluster));
         }
+        if (feature_map & feature::events::get_id()) {
+            VerifyOrReturnValue(feature::events::add(cluster, &(config->features.events)) == ESP_OK, ABORT_CLUSTER_CREATE(cluster));
+        }
         if (feature_map & feature::thermostat_suggestions::get_id()) {
             VerifyOrReturnValue(feature::thermostat_suggestions::add(cluster, &(config->features.thermostat_suggestions)) == ESP_OK, ABORT_CLUSTER_CREATE(cluster));
         }
+        if (feature_map & feature::thermostat_sensors::get_id()) {
+            VerifyOrReturnValue(feature::thermostat_sensors::add(cluster, &(config->features.thermostat_sensors)) == ESP_OK, ABORT_CLUSTER_CREATE(cluster));
+        }
         command::create_setpoint_raise_lower(cluster);
+        /* Events */
+        event::create_local_temperature_change(cluster);
 
         cluster::set_init_and_shutdown_callbacks(cluster, ESPMatterThermostatClusterServerInitCallback,
                                                  ESPMatterThermostatClusterServerShutdownCallback);

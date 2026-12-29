@@ -23,6 +23,12 @@ namespace operational_credentials {
 
 inline constexpr uint32_t Id = 0x003E;
 
+namespace feature {
+namespace PQCDeviceAttestation {
+inline constexpr uint32_t Id = 0x1;
+} /* PQCDeviceAttestation */
+} /* feature */
+
 namespace attribute {
 namespace NOCs {
 inline constexpr uint32_t Id = 0x0000;
@@ -44,6 +50,9 @@ inline constexpr uint32_t Id = 0x0004;
 namespace CurrentFabricIndex {
 inline constexpr uint32_t Id = 0x0005;
 } /* CurrentFabricIndex */
+namespace PQCDeviceAttestationProfile {
+inline constexpr uint32_t Id = 0x0006;
+} /* PQCDeviceAttestationProfile */
 } /* attribute */
 
 namespace command {

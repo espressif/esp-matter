@@ -120,7 +120,7 @@ esp_err_t electrical_measurement_example(uint16_t endpoint_id)
     }
 
     // Create accuracy ranges for energy measurements
-    MeasurementAccuracyRangeStruct::Type energyAccuracyRanges[] = {
+    ElectricalEnergyMeasurement::Structs::MeasurementAccuracyRangeStruct::Type energyAccuracyRanges[] = {
         {
             .rangeMin   = 0,
             .rangeMax   = 1000000000000000, // 1 million Mwh
@@ -130,12 +130,12 @@ esp_err_t electrical_measurement_example(uint16_t endpoint_id)
     };
 
     // Create and populate accuracy struct
-    MeasurementAccuracyStruct::Type accuracy = {
-        .measurementType  = MeasurementTypeEnum::kElectricalEnergy,
+    ElectricalEnergyMeasurement::Structs::MeasurementAccuracyStruct::Type accuracy = {
+        .measurementType  = ElectricalEnergyMeasurement::MeasurementTypeEnum::kElectricalEnergy,
         .measured         = true,
         .minMeasuredValue = 0,
         .maxMeasuredValue = 1000000000000000, // 1 million Mwh
-        .accuracyRanges   = chip::app::DataModel::List<const MeasurementAccuracyRangeStruct::Type>(energyAccuracyRanges, 1)
+        .accuracyRanges   = chip::app::DataModel::List<const ElectricalEnergyMeasurement::Structs::MeasurementAccuracyRangeStruct::Type>(energyAccuracyRanges, 1)
     };
 
     // Example of setting CumulativeEnergyReset structure
@@ -224,7 +224,7 @@ namespace Clusters {
 namespace ElectricalPowerMeasurement {
 
 // Accuracy ranges from reference implementation
-const MeasurementAccuracyRangeStruct::Type activePowerAccuracyRanges[] = {
+const ElectricalPowerMeasurement::Structs::MeasurementAccuracyRangeStruct::Type activePowerAccuracyRanges[] = {
     // 2 - 5%, 3% Typ
     {
         .rangeMin       = -50'000'000, // -50kW
@@ -251,7 +251,7 @@ const MeasurementAccuracyRangeStruct::Type activePowerAccuracyRanges[] = {
     },
 };
 
-const MeasurementAccuracyRangeStruct::Type activeCurrentAccuracyRanges[] = {
+const ElectricalPowerMeasurement::Structs::MeasurementAccuracyRangeStruct::Type activeCurrentAccuracyRanges[] = {
     // 2 - 5%, 3% Typ
     {
         .rangeMin       = -100'000, // -100A
@@ -278,7 +278,7 @@ const MeasurementAccuracyRangeStruct::Type activeCurrentAccuracyRanges[] = {
     },
 };
 
-const MeasurementAccuracyRangeStruct::Type voltageAccuracyRanges[] = {
+const ElectricalPowerMeasurement::Structs::MeasurementAccuracyRangeStruct::Type voltageAccuracyRanges[] = {
     // 2 - 5%, 3% Typ
     {
         .rangeMin       = -500'000, // -500V
@@ -307,25 +307,25 @@ const MeasurementAccuracyRangeStruct::Type voltageAccuracyRanges[] = {
 
 static const Structs::MeasurementAccuracyStruct::Type kMeasurementAccuracies[] = {
     {
-        .measurementType  = MeasurementTypeEnum::kActivePower,
+        .measurementType  = ElectricalPowerMeasurement::MeasurementTypeEnum::kActivePower,
         .measured         = true,
         .minMeasuredValue = -50'000'000, // -50 kW
         .maxMeasuredValue = 50'000'000,  //  50 kW
-        .accuracyRanges   = DataModel::List<const MeasurementAccuracyRangeStruct::Type>(activePowerAccuracyRanges),
+        .accuracyRanges   = DataModel::List<const ElectricalPowerMeasurement::Structs::MeasurementAccuracyRangeStruct::Type>(activePowerAccuracyRanges),
     },
     {
-        .measurementType  = MeasurementTypeEnum::kActiveCurrent,
+        .measurementType  = ElectricalPowerMeasurement::MeasurementTypeEnum::kActiveCurrent,
         .measured         = true,
         .minMeasuredValue = -100'000, // -100A
         .maxMeasuredValue = 100'000,  //  100A
-        .accuracyRanges   = DataModel::List<const MeasurementAccuracyRangeStruct::Type>(activeCurrentAccuracyRanges),
+        .accuracyRanges   = DataModel::List<const ElectricalPowerMeasurement::Structs::MeasurementAccuracyRangeStruct::Type>(activeCurrentAccuracyRanges),
     },
     {
-        .measurementType  = MeasurementTypeEnum::kVoltage,
+        .measurementType  = ElectricalPowerMeasurement::MeasurementTypeEnum::kVoltage,
         .measured         = true,
         .minMeasuredValue = -500'000, // -500V
         .maxMeasuredValue = 500'000,  //  500V
-        .accuracyRanges   = DataModel::List<const MeasurementAccuracyRangeStruct::Type>(voltageAccuracyRanges),
+        .accuracyRanges   = DataModel::List<const ElectricalPowerMeasurement::Structs::MeasurementAccuracyRangeStruct::Type>(voltageAccuracyRanges),
     },
 };
 

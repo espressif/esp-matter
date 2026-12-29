@@ -48,7 +48,7 @@ namespace attribute {
 namespace FanMode {
 inline constexpr uint32_t Id = 0x0000;
 inline constexpr uint8_t Min = 0;
-inline constexpr uint8_t Max = 6;
+inline constexpr uint8_t Max = 4;
 } /* FanMode */
 namespace FanModeSequence {
 inline constexpr uint32_t Id = 0x0001;

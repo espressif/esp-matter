@@ -7,7 +7,7 @@ This example application creates a Matter node with multiple clusters on the roo
 The application:
 - Creates a Matter Root Node on endpoint 0
 - Adds optional attributes to existing clusters (Basic Information, General Diagnostics)
-- Creates additional clusters (Boolean State Configuration, Electrical Energy Measurement, Electrical Power Measurement, Ethernet Network Diagnostics, Occupancy Sensing, HEPA Filter Monitoring, Software Diagnostics, Time Synchronization, WiFi Network Diagnostics) with their optional attributes enabled
+- Creates additional clusters (Boolean State Configuration, Electrical Energy Measurement, Electrical Power Measurement, Ethernet Network Diagnostics, Occupancy Sensing, HEPA Filter Monitoring, Software Diagnostics, Time Synchronization, WiFi Network Diagnostics, Temperature Measurement, Flow Measurement, Pressure Measurement, Relative Humidity Measurement, Smoke CO Alarm, Thermostat) with their optional attributes enabled
 - Enables the Matter console shell for diagnostics and attribute inspection
 
 ## Hardware Required

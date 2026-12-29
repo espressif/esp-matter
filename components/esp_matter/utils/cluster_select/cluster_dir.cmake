@@ -453,6 +453,9 @@ function(get_supported_cluster_dirs source_dirs)
 	if(CONFIG_SUPPORT_WATER_HEATER_MODE_CLUSTER)
 		list(APPEND temp_list "${MATTER_SDK_PATH}/src/app/clusters/mode-base-server")
 	endif()
+	if(CONFIG_SUPPORT_WATER_TANK_LEVEL_MONITORING_CLUSTER)
+		list(APPEND temp_list "${MATTER_SDK_PATH}/src/app/clusters/resource-monitoring-server")
+	endif()
 	if(CONFIG_SUPPORT_ZONE_MANAGEMENT_CLUSTER)
 		list(APPEND temp_list "${MATTER_SDK_PATH}/src/app/clusters/zone-management-server")
 	endif()
@@ -502,6 +505,19 @@ function(get_supported_esp_matter_cluster_dirs source_dirs)
 	endif()
 	if(CONFIG_SUPPORT_COMMODITY_PRICE_CLUSTER)
 		list(APPEND temp_list "data_model_provider/clusters/commodity_price")
+	endif()
+	if(CONFIG_SUPPORT_CARBON_DIOXIDE_CONCENTRATION_MEASUREMENT_CLUSTER OR
+	   CONFIG_SUPPORT_CARBON_MONOXIDE_CONCENTRATION_MEASUREMENT_CLUSTER OR
+	   CONFIG_SUPPORT_FORMALDEHYDE_CONCENTRATION_MEASUREMENT_CLUSTER OR
+	   CONFIG_SUPPORT_NITROGEN_DIOXIDE_CONCENTRATION_MEASUREMENT_CLUSTER OR
+	   CONFIG_SUPPORT_OZONE_CONCENTRATION_MEASUREMENT_CLUSTER OR
+	   CONFIG_SUPPORT_PM10_CONCENTRATION_MEASUREMENT_CLUSTER OR
+	   CONFIG_SUPPORT_PM1_CONCENTRATION_MEASUREMENT_CLUSTER OR
+	   CONFIG_SUPPORT_PM2_5_CONCENTRATION_MEASUREMENT_CLUSTER OR
+	   CONFIG_SUPPORT_RADON_CONCENTRATION_MEASUREMENT_CLUSTER OR
+	   CONFIG_SUPPORT_SMOKE_CONCENTRATION_MEASUREMENT_CLUSTER OR
+	   CONFIG_SUPPORT_TVOC_CONCENTRATION_MEASUREMENT_CLUSTER)
+		list(APPEND temp_list "data_model_provider/clusters/concentration_measurement")
 	endif()
 	if(CONFIG_SUPPORT_DESCRIPTOR_CLUSTER)
 		list(APPEND temp_list "data_model_provider/clusters/descriptor")
@@ -630,7 +646,8 @@ function(get_supported_esp_matter_cluster_dirs source_dirs)
 		list(APPEND temp_list "data_model_provider/clusters/relative_humidity_measurement")
 	endif()
 	if(CONFIG_SUPPORT_ACTIVATED_CARBON_FILTER_MONITORING_CLUSTER OR
-	   CONFIG_SUPPORT_HEPA_FILTER_MONITORING_CLUSTER)
+	   CONFIG_SUPPORT_HEPA_FILTER_MONITORING_CLUSTER OR
+	   CONFIG_SUPPORT_WATER_TANK_LEVEL_MONITORING_CLUSTER)
 		list(APPEND temp_list "data_model_provider/clusters/resource_monitor")
 	endif()
 	if(CONFIG_SUPPORT_SCENES_CLUSTER)
@@ -656,6 +673,9 @@ function(get_supported_esp_matter_cluster_dirs source_dirs)
 	endif()
 	if(CONFIG_SUPPORT_TEMPERATURE_MEASUREMENT_CLUSTER)
 		list(APPEND temp_list "data_model_provider/clusters/temperature_measurement")
+	endif()
+	if(CONFIG_SUPPORT_THERMOSTAT_CLUSTER)
+		list(APPEND temp_list "data_model_provider/clusters/thermostat")
 	endif()
 	if(CONFIG_SUPPORT_THREAD_BORDER_ROUTER_MANAGEMENT_CLUSTER)
 		list(APPEND temp_list "data_model_provider/clusters/thread_border_router_management")

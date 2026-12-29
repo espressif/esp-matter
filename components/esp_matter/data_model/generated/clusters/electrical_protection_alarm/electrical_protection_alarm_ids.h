@@ -88,12 +88,6 @@ inline constexpr uint32_t Id = 0x0086;
 } /* ArcFaultRating */
 } /* attribute */
 
-namespace command {
-namespace ModifyEnabledAlarms {
-inline constexpr uint32_t Id = 0x01;
-} /* ModifyEnabledAlarms */
-} /* command */
-
 namespace event {
 namespace Notify {
 inline constexpr uint32_t Id = 0x00;

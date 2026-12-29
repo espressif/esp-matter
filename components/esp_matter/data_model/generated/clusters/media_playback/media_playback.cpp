@@ -366,6 +366,16 @@ attribute_t *create_available_text_tracks(cluster_t *cluster, uint8_t *value, ui
     return esp_matter::attribute::create(cluster, AvailableTextTracks::Id, ATTRIBUTE_FLAG_MANAGED_INTERNALLY | ATTRIBUTE_FLAG_NULLABLE, esp_matter_attr_val(value, length, count));
 }
 
+attribute_t *create_available_commands(cluster_t *cluster, uint8_t *value, uint16_t length, uint16_t count)
+{
+    return esp_matter::attribute::create(cluster, AvailableCommands::Id, ATTRIBUTE_FLAG_MANAGED_INTERNALLY | ATTRIBUTE_FLAG_NULLABLE, esp_matter_attr_val(value, length, count));
+}
+
+attribute_t *create_content_info(cluster_t *cluster, uint8_t *value, uint16_t length, uint16_t count)
+{
+    return esp_matter::attribute::create(cluster, ContentInfo::Id, ATTRIBUTE_FLAG_MANAGED_INTERNALLY | ATTRIBUTE_FLAG_NULLABLE, esp_matter_attr_val(value, length, count));
+}
+
 } /* attribute */
 namespace command {
 command_t *create_play(cluster_t *cluster)
@@ -490,6 +500,8 @@ cluster_t *create(endpoint_t *endpoint, config_t *config, uint8_t flags)
         global::attribute::create_cluster_revision(cluster, cluster_revision);
 
         attribute::create_current_state(cluster, 0);
+        attribute::create_available_commands(cluster, NULL, 0, 0);
+        attribute::create_content_info(cluster, NULL, 0, 0);
         command::create_play(cluster);
         command::create_pause(cluster);
         command::create_stop(cluster);

@@ -15,6 +15,10 @@ import os
 import logging
 from utils.config import ARTIFACTS_DIR, FileNames
 from utils.exceptions import ConfigurationError, CodeGenerationError
+from chip_source_deps.server_files_config import (
+    force_ember_clusters,
+    extra_code_driven_clusters,
+)
 from chip_source_deps.cluster_mapping import (
     process_cluster_files,
     generate_delegate_cluster_mapping,
@@ -116,6 +120,14 @@ def generate_requirements(esp_matter_path, output_dir):
         )
 
     result = process_cluster_files(root_cluster_server_dir)
+
+    # esp-matter overrides on the auto-detected migrated set (applied to the real CHIP scan only, so
+    # process_cluster_files stays a pure scan): force some clusters back to ember, and add code-driven
+    # clusters upstream has not yet listed in config-data.yaml's CodeDrivenClusters.
+    migrated = set(result["migrated_clusters"]["migrated_cluster"])
+    migrated -= set(force_ember_clusters)
+    migrated |= set(extra_code_driven_clusters)
+    result["migrated_clusters"]["migrated_cluster"] = sorted(migrated)
 
     logger.debug("Generating delegate clusters...")
     is_generated, error_message = generate_delegate_cluster_mapping(

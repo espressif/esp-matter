@@ -150,3 +150,10 @@ def test_groupcast_sender(dut: Dut) -> None:
 @pytest.mark.esp32c3
 def test_groupcast_listener(dut: Dut) -> None:
     run_group(dut, "groupcast_listener")
+
+
+@pytest.mark.host_test
+@pytest.mark.emu
+@pytest.mark.esp32c3
+def test_managed_internally(dut: Dut) -> None:
+    run_group(dut, "managed_internally")

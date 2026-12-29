@@ -28,7 +28,7 @@ namespace heating {
 typedef struct config {
     int16_t occupied_heating_setpoint;
     int16_t unoccupied_heating_setpoint;
-    config() : occupied_heating_setpoint(2000), unoccupied_heating_setpoint(2000) {}
+    config() : occupied_heating_setpoint(0), unoccupied_heating_setpoint(0) {}
 } config_t;
 uint32_t get_id();
 esp_err_t add(cluster_t *cluster, config_t *config);
@@ -38,7 +38,7 @@ namespace cooling {
 typedef struct config {
     int16_t occupied_cooling_setpoint;
     int16_t unoccupied_cooling_setpoint;
-    config() : occupied_cooling_setpoint(2600), unoccupied_cooling_setpoint(2600) {}
+    config() : occupied_cooling_setpoint(0), unoccupied_cooling_setpoint(0) {}
 } config_t;
 uint32_t get_id();
 esp_err_t add(cluster_t *cluster, config_t *config);
@@ -49,7 +49,7 @@ typedef struct config {
     uint8_t occupancy;
     int16_t unoccupied_cooling_setpoint;
     int16_t unoccupied_heating_setpoint;
-    config() : occupancy(0), unoccupied_cooling_setpoint(2600), unoccupied_heating_setpoint(2000) {}
+    config() : occupancy(0), unoccupied_cooling_setpoint(0), unoccupied_heating_setpoint(0) {}
 } config_t;
 uint32_t get_id();
 esp_err_t add(cluster_t *cluster, config_t *config);
@@ -58,7 +58,8 @@ esp_err_t add(cluster_t *cluster, config_t *config);
 namespace auto_mode {
 typedef struct config {
     int8_t min_setpoint_dead_band;
-    config() : min_setpoint_dead_band(20) {}
+    uint8_t thermostat_running_mode;
+    config() : min_setpoint_dead_band(0), thermostat_running_mode(0) {}
 } config_t;
 uint32_t get_id();
 esp_err_t add(cluster_t *cluster, config_t *config);
@@ -91,6 +92,15 @@ uint32_t get_id();
 esp_err_t add(cluster_t *cluster, config_t *config);
 } /* presets */
 
+namespace events {
+typedef struct config {
+    uint8_t thermostat_running_mode;
+    config() : thermostat_running_mode(0) {}
+} config_t;
+uint32_t get_id();
+esp_err_t add(cluster_t *cluster, config_t *config);
+} /* events */
+
 namespace thermostat_suggestions {
 typedef struct config {
     uint8_t max_thermostat_suggestions;
@@ -100,6 +110,15 @@ typedef struct config {
 uint32_t get_id();
 esp_err_t add(cluster_t *cluster, config_t *config);
 } /* thermostat_suggestions */
+
+namespace thermostat_sensors {
+typedef struct config {
+    uint8_t number_of_sensor_schedule_transitions;
+    config() : number_of_sensor_schedule_transitions(0) {}
+} config_t;
+uint32_t get_id();
+esp_err_t add(cluster_t *cluster, config_t *config);
+} /* thermostat_sensors */
 
 } /* feature */
 
@@ -155,6 +174,13 @@ attribute_t *create_max_thermostat_suggestions(cluster_t *cluster, uint8_t value
 attribute_t *create_thermostat_suggestions(cluster_t *cluster, uint8_t * value, uint16_t length, uint16_t count);
 attribute_t *create_current_thermostat_suggestion(cluster_t *cluster, uint8_t * value, uint16_t length, uint16_t count);
 attribute_t *create_thermostat_suggestion_not_following_reason(cluster_t *cluster, nullable<uint8_t> value);
+attribute_t *create_critical_freeze_protection(cluster_t *cluster, bool value);
+attribute_t *create_critical_overheat_protection(cluster_t *cluster, bool value);
+attribute_t *create_sensors(cluster_t *cluster, uint8_t * value, uint16_t length, uint16_t count);
+attribute_t *create_available_sensor_handles(cluster_t *cluster, uint8_t * value, uint16_t length, uint16_t count);
+attribute_t *create_enabled_sensor_handles(cluster_t *cluster, uint8_t * value, uint16_t length, uint16_t count);
+attribute_t *create_number_of_sensor_schedule_transitions(cluster_t *cluster, uint8_t value);
+attribute_t *create_sensor_schedule(cluster_t *cluster, uint8_t * value, uint16_t length, uint16_t count);
 } /* attribute */
 
 namespace command {
@@ -168,6 +194,17 @@ command_t *create_atomic_response(cluster_t *cluster);
 command_t *create_atomic_request(cluster_t *cluster);
 } /* command */
 
+namespace event {
+event_t *create_system_mode_change(cluster_t *cluster);
+event_t *create_local_temperature_change(cluster_t *cluster);
+event_t *create_occupancy_change(cluster_t *cluster);
+event_t *create_setpoint_change(cluster_t *cluster);
+event_t *create_running_state_change(cluster_t *cluster);
+event_t *create_running_mode_change(cluster_t *cluster);
+event_t *create_active_schedule_change(cluster_t *cluster);
+event_t *create_active_preset_change(cluster_t *cluster);
+} /* event */
+
 typedef struct config {
     nullable<int16_t> local_temperature;
     uint8_t control_sequence_of_operation;
@@ -180,7 +217,9 @@ typedef struct config {
         feature::auto_mode::config_t auto_mode;
         feature::matter_schedule_configuration::config_t matter_schedule_configuration;
         feature::presets::config_t presets;
+        feature::events::config_t events;
         feature::thermostat_suggestions::config_t thermostat_suggestions;
+        feature::thermostat_sensors::config_t thermostat_sensors;
     } features;
     uint32_t feature_flags;
     config() : local_temperature(), control_sequence_of_operation(0), system_mode(0), delegate(nullptr), feature_flags(0) {}

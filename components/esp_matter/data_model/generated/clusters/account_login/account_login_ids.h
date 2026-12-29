@@ -23,6 +23,18 @@ namespace account_login {
 
 inline constexpr uint32_t Id = 0x050E;
 
+namespace feature {
+namespace OAuth {
+inline constexpr uint32_t Id = 0x1;
+} /* OAuth */
+} /* feature */
+
+namespace attribute {
+namespace OAuthLoggedIn {
+inline constexpr uint32_t Id = 0x0000;
+} /* OAuthLoggedIn */
+} /* attribute */
+
 namespace command {
 namespace GetSetupPIN {
 inline constexpr uint32_t Id = 0x00;
@@ -36,6 +48,12 @@ inline constexpr uint32_t Id = 0x02;
 namespace Logout {
 inline constexpr uint32_t Id = 0x03;
 } /* Logout */
+namespace GetDeviceAuthURI {
+inline constexpr uint32_t Id = 0x04;
+} /* GetDeviceAuthURI */
+namespace GetDeviceAuthURIResponse {
+inline constexpr uint32_t Id = 0x05;
+} /* GetDeviceAuthURIResponse */
 } /* command */
 
 namespace event {

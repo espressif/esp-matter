@@ -36,6 +36,15 @@ inline constexpr uint32_t Id = 0x4;
 namespace ProtectedMessages {
 inline constexpr uint32_t Id = 0x8;
 } /* ProtectedMessages */
+namespace SpokenMessages {
+inline constexpr uint32_t Id = 0x10;
+} /* SpokenMessages */
+namespace AudioMessages {
+inline constexpr uint32_t Id = 0x20;
+} /* AudioMessages */
+namespace MultiModalMessages {
+inline constexpr uint32_t Id = 0x40;
+} /* MultiModalMessages */
 } /* feature */
 
 namespace attribute {
@@ -45,6 +54,12 @@ inline constexpr uint32_t Id = 0x0000;
 namespace ActiveMessageIDs {
 inline constexpr uint32_t Id = 0x0001;
 } /* ActiveMessageIDs */
+namespace SupportedLanguageCodes {
+inline constexpr uint32_t Id = 0x0002;
+} /* SupportedLanguageCodes */
+namespace SupportedMimeTypes {
+inline constexpr uint32_t Id = 0x0003;
+} /* SupportedMimeTypes */
 } /* attribute */
 
 namespace command {
@@ -66,6 +81,9 @@ inline constexpr uint32_t Id = 0x01;
 namespace MessageComplete {
 inline constexpr uint32_t Id = 0x02;
 } /* MessageComplete */
+namespace MessageNotPresented {
+inline constexpr uint32_t Id = 0x03;
+} /* MessageNotPresented */
 } /* event */
 
 } /* messages */

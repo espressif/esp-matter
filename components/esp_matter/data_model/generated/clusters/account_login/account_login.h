@@ -21,11 +21,25 @@ namespace esp_matter {
 namespace cluster {
 namespace account_login {
 
+namespace feature {
+namespace o_auth {
+uint32_t get_id();
+esp_err_t add(cluster_t *cluster);
+} /* o_auth */
+
+} /* feature */
+
+namespace attribute {
+attribute_t *create_o_auth_logged_in(cluster_t *cluster, bool value);
+} /* attribute */
+
 namespace command {
 command_t *create_get_setup_pin(cluster_t *cluster);
 command_t *create_get_setup_pin_response(cluster_t *cluster);
 command_t *create_login(cluster_t *cluster);
 command_t *create_logout(cluster_t *cluster);
+command_t *create_get_device_auth_uri(cluster_t *cluster);
+command_t *create_get_device_auth_uri_response(cluster_t *cluster);
 } /* command */
 
 namespace event {

@@ -131,6 +131,55 @@ esp_err_t add(cluster_t *cluster)
 }
 } /* protected_messages */
 
+namespace spoken_messages {
+uint32_t get_id()
+{
+    return SpokenMessages::Id;
+}
+
+esp_err_t add(cluster_t *cluster)
+{
+    VerifyOrReturnError(cluster, ESP_ERR_INVALID_ARG);
+    update_feature_map(cluster, get_id());
+    attribute::create_supported_language_codes(cluster, NULL, 0, 0);
+
+    return ESP_OK;
+}
+} /* spoken_messages */
+
+namespace audio_messages {
+uint32_t get_id()
+{
+    return AudioMessages::Id;
+}
+
+esp_err_t add(cluster_t *cluster)
+{
+    VerifyOrReturnError(cluster, ESP_ERR_INVALID_ARG);
+    update_feature_map(cluster, get_id());
+    attribute::create_supported_mime_types(cluster, NULL, 0, 0);
+
+    return ESP_OK;
+}
+} /* audio_messages */
+
+namespace multi_modal_messages {
+uint32_t get_id()
+{
+    return MultiModalMessages::Id;
+}
+
+esp_err_t add(cluster_t *cluster)
+{
+    VerifyOrReturnError(cluster, ESP_ERR_INVALID_ARG);
+    uint32_t feature_map = get_feature_map_value(cluster);
+    VerifyOrReturnError(((has_feature(spoken_messages)) || (has_feature(audio_messages))), ESP_ERR_INVALID_ARG);
+    update_feature_map(cluster, get_id());
+
+    return ESP_OK;
+}
+} /* multi_modal_messages */
+
 } /* feature */
 
 namespace attribute {
@@ -142,6 +191,20 @@ attribute_t *create_messages(cluster_t *cluster, uint8_t *value, uint16_t length
 attribute_t *create_active_message_i_ds(cluster_t *cluster, uint8_t *value, uint16_t length, uint16_t count)
 {
     return esp_matter::attribute::create(cluster, ActiveMessageIDs::Id, ATTRIBUTE_FLAG_MANAGED_INTERNALLY, esp_matter_attr_val(value, length, count));
+}
+
+attribute_t *create_supported_language_codes(cluster_t *cluster, uint8_t *value, uint16_t length, uint16_t count)
+{
+    uint32_t feature_map = get_feature_map_value(cluster);
+    VerifyOrReturnValue(has_feature(spoken_messages), NULL);
+    return esp_matter::attribute::create(cluster, SupportedLanguageCodes::Id, ATTRIBUTE_FLAG_MANAGED_INTERNALLY, esp_matter_attr_val(value, length, count));
+}
+
+attribute_t *create_supported_mime_types(cluster_t *cluster, uint8_t *value, uint16_t length, uint16_t count)
+{
+    uint32_t feature_map = get_feature_map_value(cluster);
+    VerifyOrReturnValue(has_feature(audio_messages), NULL);
+    return esp_matter::attribute::create(cluster, SupportedMimeTypes::Id, ATTRIBUTE_FLAG_MANAGED_INTERNALLY, esp_matter_attr_val(value, length, count));
 }
 
 } /* attribute */
@@ -172,6 +235,11 @@ event_t *create_message_presented(cluster_t *cluster)
 event_t *create_message_complete(cluster_t *cluster)
 {
     return esp_matter::event::create(cluster, MessageComplete::Id);
+}
+
+event_t *create_message_not_presented(cluster_t *cluster)
+{
+    return esp_matter::event::create(cluster, MessageNotPresented::Id);
 }
 
 } /* event */
@@ -208,6 +276,7 @@ cluster_t *create(endpoint_t *endpoint, config_t *config, uint8_t flags)
         event::create_message_queued(cluster);
         event::create_message_presented(cluster);
         event::create_message_complete(cluster);
+        event::create_message_not_presented(cluster);
     }
 
     if (flags & CLUSTER_FLAG_CLIENT) {

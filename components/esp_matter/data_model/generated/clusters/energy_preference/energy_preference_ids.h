@@ -38,6 +38,8 @@ inline constexpr uint32_t Id = 0x0000;
 } /* EnergyBalances */
 namespace CurrentEnergyBalance {
 inline constexpr uint32_t Id = 0x0001;
+inline constexpr uint8_t Min = 0;
+inline constexpr uint8_t Max = 9;
 } /* CurrentEnergyBalance */
 namespace EnergyPriorities {
 inline constexpr uint32_t Id = 0x0002;
@@ -47,6 +49,8 @@ inline constexpr uint32_t Id = 0x0003;
 } /* LowPowerModeSensitivities */
 namespace CurrentLowPowerModeSensitivity {
 inline constexpr uint32_t Id = 0x0004;
+inline constexpr uint8_t Min = 0;
+inline constexpr uint8_t Max = 9;
 } /* CurrentLowPowerModeSensitivity */
 } /* attribute */
 

@@ -81,3 +81,31 @@ delegate_skip_list = [
     "bridged_device_basic_information",
     "identify",
 ]
+
+# Clusters that esp-matter keeps on the ember path even though an upstream code-driven
+# implementation exists. Removed from the auto-detected migrated set so the generator keeps
+# emitting the ember plugin-init/function-list wiring for them.
+force_ember_clusters = [
+    # The code-driven DoorLockCluster is lock/unlock only; the ember DoorLockServer carries the
+    # full user / credential / schedule management. Drop this once the code-driven cluster is
+    # feature-complete upstream.
+    "door_lock",
+]
+
+# Clusters esp-matter drives code-driven that upstream has not yet listed in config-data.yaml's
+# CodeDrivenClusters (the per-variant list). Added to the migrated set so the generator emits the
+# esp-matter init/shutdown wiring. Drop entries once upstream lists them. Names are esp cluster
+# names (snake_case), matched against cluster.esp_name during parsing.
+extra_code_driven_clusters = [
+    "carbon_dioxide_concentration_measurement",
+    "carbon_monoxide_concentration_measurement",
+    "formaldehyde_concentration_measurement",
+    "nitrogen_dioxide_concentration_measurement",
+    "ozone_concentration_measurement",
+    "pm10_concentration_measurement",
+    "pm1_concentration_measurement",
+    "pm2_5_concentration_measurement",
+    "radon_concentration_measurement",
+    "smoke_concentration_measurement",
+    "total_volatile_organic_compounds_concentration_measurement",
+]

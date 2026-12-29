@@ -39,6 +39,15 @@ inline constexpr uint32_t Id = 0x8;
 namespace AudioTracks {
 inline constexpr uint32_t Id = 0x10;
 } /* AudioTracks */
+namespace ContentReplication {
+inline constexpr uint32_t Id = 0x20;
+} /* ContentReplication */
+namespace ContentQueueing {
+inline constexpr uint32_t Id = 0x40;
+} /* ContentQueueing */
+namespace Presets {
+inline constexpr uint32_t Id = 0x80;
+} /* Presets */
 } /* feature */
 
 namespace attribute {
@@ -50,6 +59,12 @@ inline constexpr uint32_t Id = 0x0001;
 inline constexpr uint8_t Min = 0;
 inline constexpr uint8_t Max = 3;
 } /* SupportedStreamingProtocols */
+namespace Movable {
+inline constexpr uint32_t Id = 0x0002;
+} /* Movable */
+namespace Presets {
+inline constexpr uint32_t Id = 0x0003;
+} /* Presets */
 } /* attribute */
 
 namespace command {
@@ -62,7 +77,22 @@ inline constexpr uint32_t Id = 0x01;
 namespace LauncherResponse {
 inline constexpr uint32_t Id = 0x02;
 } /* LauncherResponse */
+namespace ContentReplicationRequest {
+inline constexpr uint32_t Id = 0x03;
+} /* ContentReplicationRequest */
+namespace ContentReplicationResponse {
+inline constexpr uint32_t Id = 0x04;
+} /* ContentReplicationResponse */
+namespace PlayPreset {
+inline constexpr uint32_t Id = 0x05;
+} /* PlayPreset */
 } /* command */
+
+namespace event {
+namespace ContentReplication {
+inline constexpr uint32_t Id = 0x00;
+} /* ContentReplication */
+} /* event */
 
 } /* content_launcher */
 } /* cluster */

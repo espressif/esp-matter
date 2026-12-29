@@ -23,6 +23,7 @@
 #include <pm1_concentration_measurement_ids.h>
 #include <binding.h>
 #include <esp_matter_data_model_priv.h>
+#include <app/ClusterCallbacks.h>
 
 using namespace chip::app::Clusters;
 using namespace esp_matter;
@@ -276,6 +277,9 @@ cluster_t *create(endpoint_t *endpoint, config_t *config, uint8_t flags)
         if (feature_map & feature::average_measurement::get_id()) {
             VerifyOrReturnValue(feature::average_measurement::add(cluster, &(config->features.average_measurement)) == ESP_OK, ABORT_CLUSTER_CREATE(cluster));
         }
+
+        cluster::set_init_and_shutdown_callbacks(cluster, ESPMatterPm1ConcentrationMeasurementClusterServerInitCallback,
+                                                 ESPMatterPm1ConcentrationMeasurementClusterServerShutdownCallback);
     }
 
     if (flags & CLUSTER_FLAG_CLIENT) {

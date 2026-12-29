@@ -129,9 +129,10 @@ void ESPMatterHumidistatClusterServerInitCallback(EndpointId endpointId)
         // Start from the values the application set in the cluster config. Attributes a feature does not create keep
         // the cluster's own defaults.
         HumidistatCluster::StartupConfiguration config;
-        config.mode = static_cast<ModeEnum>(ReadOrDefault<uint8_t>(endpointId, Attributes::Mode::Id, to_underlying(config.mode)));
-        config.systemState = static_cast<SystemStateEnum>(
-                                 ReadOrDefault<uint8_t>(endpointId, Attributes::SystemState::Id, to_underlying(config.systemState)));
+        config.mode = static_cast<HumidistatModeEnum>(
+                          ReadOrDefault<uint8_t>(endpointId, Attributes::HumidistatMode::Id, to_underlying(config.mode)));
+        config.systemState = static_cast<HumidistatSystemStateEnum>(
+                                 ReadOrDefault<uint8_t>(endpointId, Attributes::HumidistatSystemState::Id, to_underlying(config.systemState)));
         if (features.Has(Feature::kSensor)) {
             config.userSetpoint   = ReadOrDefault<uint8_t>(endpointId, Attributes::UserSetpoint::Id, config.userSetpoint);
             config.minSetpoint    = ReadOrDefault<uint8_t>(endpointId, Attributes::MinSetpoint::Id, config.minSetpoint);

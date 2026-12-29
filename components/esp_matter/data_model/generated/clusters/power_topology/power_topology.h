@@ -42,11 +42,17 @@ uint32_t get_id();
 esp_err_t add(cluster_t *cluster);
 } /* dynamic_power_flow */
 
+namespace electrical_circuit {
+uint32_t get_id();
+esp_err_t add(cluster_t *cluster);
+} /* electrical_circuit */
+
 } /* feature */
 
 namespace attribute {
 attribute_t *create_available_endpoints(cluster_t *cluster, uint8_t * value, uint16_t length, uint16_t count);
 attribute_t *create_active_endpoints(cluster_t *cluster, uint8_t * value, uint16_t length, uint16_t count);
+attribute_t *create_electrical_circuit_nodes(cluster_t *cluster, uint8_t * value, uint16_t length, uint16_t count);
 } /* attribute */
 
 typedef struct config {

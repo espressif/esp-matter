@@ -117,6 +117,20 @@ class TestOptionalAttributes(MatterBaseTest):
             Clusters.Humidistat.Attributes.Sleep,
             Clusters.Humidistat.Attributes.TargetSetpoint,
         ],
+        Clusters.SmokeCoAlarm: [
+            Clusters.SmokeCoAlarm.Attributes.DeviceMuted,
+            Clusters.SmokeCoAlarm.Attributes.InterconnectSmokeAlarm,
+            Clusters.SmokeCoAlarm.Attributes.InterconnectCOAlarm,
+            Clusters.SmokeCoAlarm.Attributes.ExpiryDate,
+        ],
+        Clusters.Thermostat: [
+            Clusters.Thermostat.Attributes.OutdoorTemperature,
+            Clusters.Thermostat.Attributes.RemoteSensing,
+            Clusters.Thermostat.Attributes.TemperatureSetpointHold,
+            Clusters.Thermostat.Attributes.TemperatureSetpointHoldDuration,
+            Clusters.Thermostat.Attributes.ThermostatRunningState,
+            Clusters.Thermostat.Attributes.SetpointHoldExpiryTimestamp,
+        ],
     }
 
     # Add EndpointUniqueId dynamically if it exists

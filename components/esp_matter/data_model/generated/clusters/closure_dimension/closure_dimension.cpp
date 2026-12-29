@@ -54,6 +54,7 @@ esp_err_t add(cluster_t *cluster, config_t *config)
     attribute::create_resolution(cluster, config->resolution);
     attribute::create_step_value(cluster, config->step_value);
     command::create_step(cluster);
+    command::create_grouped_step(cluster);
 
     return ESP_OK;
 }
@@ -189,6 +190,29 @@ esp_err_t add(cluster_t *cluster, config_t *config)
 }
 } /* modulation */
 
+namespace access {
+uint32_t get_id()
+{
+    return Access::Id;
+}
+
+esp_err_t add(cluster_t *cluster)
+{
+    VerifyOrReturnError(cluster, ESP_ERR_INVALID_ARG);
+    update_feature_map(cluster, get_id());
+    command_t *grouped_set_target = esp_matter::command::get(cluster, command::GroupedSetTarget::Id, COMMAND_FLAG_ACCEPTED);
+    if (grouped_set_target) {
+        esp_matter::command::destroy(cluster, grouped_set_target);
+    }
+    command_t *grouped_step = esp_matter::command::get(cluster, command::GroupedStep::Id, COMMAND_FLAG_ACCEPTED);
+    if (grouped_step) {
+        esp_matter::command::destroy(cluster, grouped_step);
+    }
+
+    return ESP_OK;
+}
+} /* access */
+
 } /* feature */
 
 namespace attribute {
@@ -206,14 +230,18 @@ attribute_t *create_resolution(cluster_t *cluster, uint16_t value)
 {
     uint32_t feature_map = get_feature_map_value(cluster);
     VerifyOrReturnValue(has_feature(positioning), NULL);
-    return esp_matter::attribute::create(cluster, Resolution::Id, ATTRIBUTE_FLAG_NONE, esp_matter_attr_val(value));
+    attribute_t *attribute = esp_matter::attribute::create(cluster, Resolution::Id, ATTRIBUTE_FLAG_NONE, esp_matter_attr_val(value));
+    esp_matter::attribute::add_bounds(attribute, esp_matter_attr_val(static_cast<uint16_t>(Resolution::Min)), esp_matter_attr_val(static_cast<uint16_t>(Resolution::Max)));
+    return attribute;
 }
 
 attribute_t *create_step_value(cluster_t *cluster, uint16_t value)
 {
     uint32_t feature_map = get_feature_map_value(cluster);
     VerifyOrReturnValue(has_feature(positioning), NULL);
-    return esp_matter::attribute::create(cluster, StepValue::Id, ATTRIBUTE_FLAG_NONE, esp_matter_attr_val(value));
+    attribute_t *attribute = esp_matter::attribute::create(cluster, StepValue::Id, ATTRIBUTE_FLAG_NONE, esp_matter_attr_val(value));
+    esp_matter::attribute::add_bounds(attribute, esp_matter_attr_val(static_cast<uint16_t>(StepValue::Min)), esp_matter_attr_val(static_cast<uint16_t>(StepValue::Max)));
+    return attribute;
 }
 
 attribute_t *create_unit(cluster_t *cluster, uint8_t value)
@@ -298,6 +326,20 @@ command_t *create_step(cluster_t *cluster)
     return esp_matter::command::create(cluster, Step::Id, COMMAND_FLAG_ACCEPTED, NULL);
 }
 
+command_t *create_grouped_set_target(cluster_t *cluster)
+{
+    uint32_t feature_map = get_feature_map_value(cluster);
+    VerifyOrReturnValue(!(has_feature(access)), NULL);
+    return esp_matter::command::create(cluster, GroupedSetTarget::Id, COMMAND_FLAG_ACCEPTED, NULL);
+}
+
+command_t *create_grouped_step(cluster_t *cluster)
+{
+    uint32_t feature_map = get_feature_map_value(cluster);
+    VerifyOrReturnValue(((has_feature(positioning)) && (!(has_feature(access)))), NULL);
+    return esp_matter::command::create(cluster, GroupedStep::Id, COMMAND_FLAG_ACCEPTED, NULL);
+}
+
 } /* command */
 
 const function_generic_t *function_list = NULL;
@@ -358,7 +400,12 @@ cluster_t *create(endpoint_t *endpoint, config_t *config, uint8_t flags)
         if (feature_map & feature::speed::get_id()) {
             VerifyOrReturnValue(feature::speed::add(cluster) == ESP_OK, ABORT_CLUSTER_CREATE(cluster));
         }
+        if (feature_map & feature::access::get_id()) {
+            VerifyOrReturnValue(feature::access::add(cluster) == ESP_OK, ABORT_CLUSTER_CREATE(cluster));
+        }
         command::create_set_target(cluster);
+        command::create_grouped_set_target(cluster);
+        command::create_grouped_step(cluster);
 
         cluster::set_init_and_shutdown_callbacks(cluster, ESPMatterClosureDimensionClusterServerInitCallback,
                                                  ESPMatterClosureDimensionClusterServerShutdownCallback);

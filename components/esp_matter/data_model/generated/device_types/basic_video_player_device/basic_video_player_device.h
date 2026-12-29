@@ -21,6 +21,7 @@
 #include <on_off.h>
 #include <media_playback.h>
 #include <keypad_input.h>
+#include <application_launcher.h>
 
 #include <esp_matter_core.h>
 
@@ -36,6 +37,7 @@ typedef struct config {
     cluster::on_off::config_t on_off;
     cluster::media_playback::config_t media_playback;
     cluster::keypad_input::config_t keypad_input;
+    cluster::application_launcher::config_t application_launcher;
 } config_t;
 
 uint32_t get_device_type_id();

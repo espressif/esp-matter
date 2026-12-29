@@ -79,18 +79,18 @@ attribute_t *create_operational_error(cluster_t *cluster, uint8_t *value, uint16
 namespace command {
 command_t *create_stop(cluster_t *cluster)
 {
-    return esp_matter::command::create(cluster, Stop::Id, COMMAND_FLAG_ACCEPTED, NULL);
+    return esp_matter::command::create(cluster, Stop::Id, COMMAND_FLAG_NONE, NULL);
 }
 
 command_t *create_start(cluster_t *cluster)
 {
-    return esp_matter::command::create(cluster, Start::Id, COMMAND_FLAG_ACCEPTED, NULL);
+    return esp_matter::command::create(cluster, Start::Id, COMMAND_FLAG_NONE, NULL);
 }
 
 command_t *create_operational_command_response(cluster_t *cluster)
 {
-    VerifyOrReturnValue(((is_command_enabled(cluster, command::Stop::Id, COMMAND_FLAG_ACCEPTED)) || (is_command_enabled(cluster, command::Start::Id, COMMAND_FLAG_ACCEPTED))), NULL);
-    return esp_matter::command::create(cluster, OperationalCommandResponse::Id, COMMAND_FLAG_GENERATED, NULL);
+    VerifyOrReturnValue(((is_command_enabled(cluster, command::Stop::Id, COMMAND_FLAG_NONE)) || (is_command_enabled(cluster, command::Start::Id, COMMAND_FLAG_NONE))), NULL);
+    return esp_matter::command::create(cluster, OperationalCommandResponse::Id, COMMAND_FLAG_NONE, NULL);
 }
 
 } /* command */

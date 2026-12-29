@@ -61,6 +61,8 @@ attribute_t *create_active_audio_track(cluster_t *cluster, uint8_t * value, uint
 attribute_t *create_available_audio_tracks(cluster_t *cluster, uint8_t * value, uint16_t length, uint16_t count);
 attribute_t *create_active_text_track(cluster_t *cluster, uint8_t * value, uint16_t length, uint16_t count);
 attribute_t *create_available_text_tracks(cluster_t *cluster, uint8_t * value, uint16_t length, uint16_t count);
+attribute_t *create_available_commands(cluster_t *cluster, uint8_t * value, uint16_t length, uint16_t count);
+attribute_t *create_content_info(cluster_t *cluster, uint8_t * value, uint16_t length, uint16_t count);
 } /* attribute */
 
 namespace command {

@@ -75,6 +75,12 @@ inline constexpr uint32_t Id = 0x0009;
 namespace AvailableTextTracks {
 inline constexpr uint32_t Id = 0x000A;
 } /* AvailableTextTracks */
+namespace AvailableCommands {
+inline constexpr uint32_t Id = 0x000B;
+} /* AvailableCommands */
+namespace ContentInfo {
+inline constexpr uint32_t Id = 0x000C;
+} /* ContentInfo */
 } /* attribute */
 
 namespace command {

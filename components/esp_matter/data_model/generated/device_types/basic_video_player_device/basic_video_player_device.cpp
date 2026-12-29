@@ -58,6 +58,9 @@ esp_err_t add(endpoint_t *endpoint, config_t *config)
     cluster::on_off::create(endpoint, &(config->on_off), CLUSTER_FLAG_SERVER);
     cluster::media_playback::create(endpoint, &(config->media_playback), CLUSTER_FLAG_SERVER);
     cluster::keypad_input::create(endpoint, &(config->keypad_input), CLUSTER_FLAG_SERVER);
+    cluster_t *application_launcher = cluster::application_launcher::create(endpoint, &(config->application_launcher), CLUSTER_FLAG_SERVER);
+    VerifyOrReturnValue(application_launcher != NULL, ESP_FAIL, ESP_LOGE(TAG, "Failed to create cluster: application_launcher. device_type_id: 0x%08" PRIX32, get_device_type_id()));
+    cluster::application_launcher::feature::application_platform::add(application_launcher);
     return ESP_OK;
 }
 

@@ -1,3 +1,60 @@
+# 27-November-2026
+
+## connectedhomeip submodule bump to v1.7 (94e4d2a3e)
+
+Notable data model and API changes from the bump:
+
+- **Changed (breaking, generated DM)** `door_lock::feature::aliro_provisioning::add` and
+  `door_lock::feature::aliro_bleuwb::add` now take a `config_t *` with the Aliro attribute values
+  (attribute state moved out of the ember store). The DoorLock cluster otherwise stays on the ember
+  `DoorLockServer` (full user/credential/schedule support); the upstream code-driven `DoorLockCluster`
+  is lock/unlock only and not adopted yet.
+- **Changed (breaking, generated DM)** `smoke_concentration_measurement` feature `add()` functions no
+  longer take config values; the measurement attributes are now managed internally by CHIP.
+- **Renamed (breaking, generated DM)** `humidistat` enums (`ModeEnum` → `HumidistatModeEnum`,
+  `SystemStateEnum` → `HumidistatSystemStateEnum`) and the `thermostat_mode` `CoreModes` feature is
+  replaced by the `ChangeToModeByCoreTag` command, following spec XML updates.
+- **Added** `WaterTankLevelMonitoring` server integration (registers the upstream
+  `ResourceMonitoringCluster`) and a lifecycle unit test for it.
+- **Added** concentration-measurement server integration: registers the upstream code-driven
+  `ConcentrationMeasurementCluster` for every concentration cluster (carbon monoxide / dioxide,
+  nitrogen dioxide, ozone, PM1 / PM2.5 / PM10, formaldehyde, radon, total volatile organic compounds,
+  smoke). Applications push readings by selecting the cluster per type, e.g.
+  `SmokeConcentrationMeasurement::FindClusterOnEndpoint(endpoint)->SetMeasuredValue(...)`.
+- **Fixed (legacy DM)** `closure_dimension` `Resolution`/`StepValue` now default to 1 and enforce
+  spec bounds (1..65535), matching the generated data model.
+
+## Thermostat cluster: code-driven integration
+
+The Thermostat cluster now registers the upstream code-driven `ThermostatCluster` through the
+esp-matter data model provider (both legacy and generated data models), replacing the removed
+ember implementation. Highlights:
+
+- Default delegates adapt the esp-matter attribute store: reads serve stored values, and writes to
+  *writable* attributes (the setpoints, setpoint-hold, occupancy) persist via the usual esp-matter
+  path, so `esp_matter::attribute::update()` and NVS persistence keep working unchanged for them.
+- A read-only code-driven attribute such as `LocalTemperature` is owned by the cluster instance, not
+  the esp-matter store. `esp_matter::attribute::update()` on it now returns `ESP_ERR_NOT_SUPPORTED`
+  instead of silently succeeding: previously it wrote the legacy store and returned `ESP_OK`, but the
+  value never reached the controller. Set it through the cluster instead, e.g.
+  `chip::app::Clusters::Thermostat::FindClusterOnEndpoint(endpoint_id)->SetLocalTemperature(value)`.
+- Applications can override core behaviour with
+  `chip::app::Clusters::Thermostat::SetDefaultDelegate(endpoint_id, delegate)` or by passing
+  `config->delegate` (now a `chip::app::Clusters::Thermostat::Delegate *`) at cluster create.
+- Heating, cooling and auto-mode setpoints, setpoint-hold and occupancy are served from the
+  esp-matter attribute store; no application delegate is needed for them. The setpoint attributes
+  a thermostat exposes follow its feature map (a Heating-only thermostat exposes only the heating
+  setpoints, and so on), so single-feature thermostats stay spec-conformant.
+- Presets and matter schedules require an application delegate (there is no store-backed default):
+  register them with `chip::app::Clusters::Thermostat::SetDelegates(endpoint_id, delegates)`
+  before `esp_matter::start()`. An endpoint that enables one of these features without its
+  delegate logs an error and is not registered. The thermostat-suggestions and thermostat-sensors
+  features are not supported yet; the deprecated setback and legacy schedule-configuration
+  features are not supported by the upstream code-driven cluster.
+- The `data_model/compat/app/static-cluster-config/Thermostat.h` stand-in header is removed
+  along with the upstream CodegenIntegration/AttributeAccessorShim compile path, which
+  esp-matter does not use.
+
 # 05-November-2026
 
 ## json_parser and json_generator removed (Breaking)
@@ -168,7 +225,6 @@ python tools/data_model_gen/data_model_gen.py
 ```
 - Some APIs and namespaces have been updated with the generated data model.
 - The examples below are representative and not a complete list of changes.
-
 
 e.g.
 
@@ -389,7 +445,6 @@ API change.
 
 Move the macros `REMAP_TO_RANGE()` and `REMAP_TO_RANGE_INVERSE()` to from the `esp_matter_attribute_utils.h` to `common_macros.h`
 in `examples/common/utils` directory.
-
 
 # 10-June-2025
 
