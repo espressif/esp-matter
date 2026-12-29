@@ -1619,6 +1619,38 @@ esp_err_t add(cluster_t *cluster, config_t *config)
 }
 } /* thermostat_suggestions */
 
+namespace thermostat_sensors {
+
+uint32_t get_id()
+{
+    return (uint32_t)Thermostat::Feature::kThermostatSensors;
+}
+
+esp_err_t add(cluster_t *cluster, config_t *config)
+{
+    if (!cluster) {
+        ESP_LOGE(TAG, "Cluster cannot be NULL");
+        return ESP_ERR_INVALID_ARG;
+    }
+    if (!config) {
+        ESP_LOGE(TAG, "Config cannot be NULL");
+        return ESP_ERR_INVALID_ARG;
+    }
+    update_feature_map(cluster, get_id());
+
+    attribute::create_sensors(cluster, NULL, 0, 0);
+    attribute::create_available_sensor_handles(cluster, NULL, 0, 0);
+    attribute::create_enabled_sensor_handles(cluster, NULL, 0, 0);
+    attribute::create_number_of_sensor_schedule_transitions(cluster, config->number_of_sensor_schedule_transitions);
+    attribute::create_sensor_schedule(cluster, NULL, 0, 0);
+
+    /* SensorSchedule has the atomic (T) quality */
+    command::create_atomic_request(cluster);
+    command::create_atomic_response(cluster);
+    return ESP_OK;
+}
+} /* thermostat_sensors */
+
 } /* feature */
 } /* thermostat */
 

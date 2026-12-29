@@ -353,6 +353,7 @@ typedef struct config {
         feature::local_temperature_not_exposed::config_t local_temperature_not_exposed;
         feature::matter_schedule_configuration::config_t matter_schedule_configuration;
         feature::thermostat_suggestions::config_t thermostat_suggestions;
+        feature::thermostat_sensors::config_t thermostat_sensors;
     } features;
     uint32_t feature_flags;
     config() : local_temperature(), control_sequence_of_operation(4), system_mode(1), delegate(nullptr), feature_flags(0) {}

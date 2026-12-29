@@ -12,9 +12,9 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-// Presets / matter-schedules feature combinations for the Thermostat provider integration.
+// Presets / matter-schedules / thermostat-sensors feature combinations for the Thermostat provider integration.
 // This translation unit is pulled in by the Thermostat::SetDelegates reference, so the
-// template instantiations below (and the upstream presets/schedules/atomic-write machinery
+// template instantiations below (and the upstream presets/schedules/sensors/atomic-write machinery
 // they drag in) only cost flash in applications that actually register those delegates.
 
 #include "integration_internal.h"
@@ -29,15 +29,24 @@ using namespace esp_matter::thermostat_integration;
 
 namespace {
 
-// `ds...` accumulates the tail delegates (hold, occupancy, presets, schedules); the heating/
+// `ds...` accumulates the tail delegates (hold, occupancy, presets, schedules, sensors); the heating/
 // cooling/auto setpoint delegates are selected from the feature map at the leaf by MakeWithSetpoints.
+template <typename... Ds>
+std::unique_ptr<ClusterHolder> BuildSensors(const BuildContext &ctx, ThermostatEndpoint &entry, Ds &... ds)
+{
+    if (ctx.features.Has(Feature::kThermostatSensors)) {
+        return MakeWithSetpoints(ctx, entry, ds..., *ctx.app.sensors);
+    }
+    return MakeWithSetpoints(ctx, entry, ds...);
+}
+
 template <typename... Ds>
 std::unique_ptr<ClusterHolder> BuildSchedules(const BuildContext &ctx, ThermostatEndpoint &entry, Ds &... ds)
 {
     if (ctx.features.Has(Feature::kMatterScheduleConfiguration)) {
-        return MakeWithSetpoints(ctx, entry, ds..., *ctx.app.schedules);
+        return BuildSensors(ctx, entry, ds..., *ctx.app.schedules);
     }
-    return MakeWithSetpoints(ctx, entry, ds...);
+    return BuildSensors(ctx, entry, ds...);
 }
 
 template <typename... Ds>

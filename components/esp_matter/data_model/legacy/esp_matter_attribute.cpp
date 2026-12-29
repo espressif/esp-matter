@@ -2477,6 +2477,36 @@ attribute_t *create_thermostat_suggestion_not_following_reason(cluster_t *cluste
                                          ATTRIBUTE_FLAG_NULLABLE, esp_matter_attr_val(value, esp_matter_attr_val::uint_sub_type::k_bitmap));
 }
 
+attribute_t *create_sensors(cluster_t *cluster, uint8_t * value, uint16_t length, uint16_t count)
+{
+    return esp_matter::attribute::create(cluster, Thermostat::Attributes::Sensors::Id, ATTRIBUTE_FLAG_MANAGED_INTERNALLY,
+                                         esp_matter_attr_val(value, length, count));
+}
+
+attribute_t *create_available_sensor_handles(cluster_t *cluster, uint8_t * value, uint16_t length, uint16_t count)
+{
+    return esp_matter::attribute::create(cluster, Thermostat::Attributes::AvailableSensorHandles::Id, ATTRIBUTE_FLAG_NONVOLATILE |
+                                         ATTRIBUTE_FLAG_WRITABLE | ATTRIBUTE_FLAG_MANAGED_INTERNALLY, esp_matter_attr_val(value, length, count));
+}
+
+attribute_t *create_enabled_sensor_handles(cluster_t *cluster, uint8_t * value, uint16_t length, uint16_t count)
+{
+    return esp_matter::attribute::create(cluster, Thermostat::Attributes::EnabledSensorHandles::Id, ATTRIBUTE_FLAG_NONVOLATILE |
+                                         ATTRIBUTE_FLAG_WRITABLE | ATTRIBUTE_FLAG_MANAGED_INTERNALLY, esp_matter_attr_val(value, length, count));
+}
+
+attribute_t *create_number_of_sensor_schedule_transitions(cluster_t *cluster, uint8_t value)
+{
+    return esp_matter::attribute::create(cluster, Thermostat::Attributes::NumberOfSensorScheduleTransitions::Id,
+                                         ATTRIBUTE_FLAG_NONE, esp_matter_attr_val(value));
+}
+
+attribute_t *create_sensor_schedule(cluster_t *cluster, uint8_t * value, uint16_t length, uint16_t count)
+{
+    return esp_matter::attribute::create(cluster, Thermostat::Attributes::SensorSchedule::Id, ATTRIBUTE_FLAG_NONVOLATILE |
+                                         ATTRIBUTE_FLAG_WRITABLE | ATTRIBUTE_FLAG_MANAGED_INTERNALLY, esp_matter_attr_val(value, length, count));
+}
+
 } /* attribute */
 } /* thermostat */
 
