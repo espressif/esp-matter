@@ -15,6 +15,20 @@ namespace app {
 namespace Clusters {
 namespace ModeBase {
 
+namespace {
+struct Mode {
+    CharSpan label;
+    uint8_t value;
+    uint16_t tag;
+};
+
+// The meaning of these tags depends on the mode cluster.
+const Mode kModes[] = {
+    { "Mode 0"_span, 0, 0x4000 },
+    { "Mode 1"_span, 1, 0x4001 },
+};
+} // namespace
+
 CHIP_ERROR MockModeBaseDelegate::Init()
 {
     // Implement your own logic here.
@@ -24,26 +38,25 @@ CHIP_ERROR MockModeBaseDelegate::Init()
 
 CHIP_ERROR MockModeBaseDelegate::GetModeLabelByIndex(uint8_t modeIndex, MutableCharSpan  &label)
 {
-    // Implement your own logic here.
-    ESP_LOGE(LOG_TAG, "%s is not implemented", __func__);
-    return CHIP_ERROR_PROVIDER_LIST_EXHAUSTED;
+    VerifyOrReturnError(modeIndex < MATTER_ARRAY_SIZE(kModes), CHIP_ERROR_PROVIDER_LIST_EXHAUSTED);
+    return CopyCharSpanToMutableCharSpan(kModes[modeIndex].label, label);
 }
 
 CHIP_ERROR MockModeBaseDelegate::GetModeValueByIndex(uint8_t modeIndex, uint8_t  &value)
 {
-    // ModeBase instance initialization expects at least one mode to initialize successfully.
-    if (modeIndex > 0) {
-        return CHIP_ERROR_PROVIDER_LIST_EXHAUSTED;
-    }
-    value = 0;
+    VerifyOrReturnError(modeIndex < MATTER_ARRAY_SIZE(kModes), CHIP_ERROR_PROVIDER_LIST_EXHAUSTED);
+    value = kModes[modeIndex].value;
     return CHIP_NO_ERROR;
 }
 
 CHIP_ERROR MockModeBaseDelegate::GetModeTagsByIndex(uint8_t modeIndex, DataModel::List<detail::Structs::ModeTagStruct::Type>  &modeTags)
 {
-    // Implement your own logic here.
-    ESP_LOGE(LOG_TAG, "%s is not implemented", __func__);
-    return CHIP_ERROR_PROVIDER_LIST_EXHAUSTED;
+    VerifyOrReturnError(modeIndex < MATTER_ARRAY_SIZE(kModes), CHIP_ERROR_PROVIDER_LIST_EXHAUSTED);
+    VerifyOrReturnError(modeTags.size() >= 1, CHIP_ERROR_INVALID_ARGUMENT);
+    modeTags[0].mfgCode = NullOptional;
+    modeTags[0].value = kModes[modeIndex].tag;
+    modeTags.reduce_size(1);
+    return CHIP_NO_ERROR;
 }
 
 void MockModeBaseDelegate::HandleChangeToMode(uint8_t NewMode, ModeBase::Commands::ChangeToModeResponse::Type  &response)
