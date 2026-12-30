@@ -39,6 +39,7 @@ static esp_err_t get_current_time(mbedtls_x509_time &time)
     struct timeval tv;
     if (gettimeofday(&tv, nullptr) != 0) {
         ESP_LOGW(TAG, "Failed to get current time, using 2025-1-1 as the current time");
+        memset(&time, 0, sizeof(time));
         time.year = 2025;
         time.mon = 1;
         time.day = 1;
@@ -201,7 +202,10 @@ bool is_da_cert_serial_number_revoked(const ByteSpan &da_cert, const mbedtls_x50
         // the certificate is revoked
         if (serialNumber.data_equal(ByteSpan(entry->serial.p, entry->serial.len))) {
             mbedtls_x509_time current_time;
-            get_current_time(current_time);
+            memset(&current_time, 0, sizeof(current_time));
+            if (get_current_time(current_time) != ESP_OK) {
+                return true;
+            }
             if (mbedtls_x509_time_cmp(&current_time, &entry->revocation_date) >= 0) {
                 return true;
             } else {
