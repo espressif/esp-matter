@@ -769,6 +769,24 @@ pytest_all_device_types_emu_certification:
   # crashes the emulated device.
   tags: ["host_test", "brew"]
 
+report_all_device_types_emu_certification:
+  stage: target_test
+  image: ${DOCKER_IMAGE_NAME}:chip_${CHIP_SHORT_HASH}_idf_${IDF_CHECKOUT_REF}
+  rules:
+    - <<: *if_emu_certification
+      when: always
+  needs:
+    - pytest_all_device_types_emu_certification
+  script:
+    - python3 tools/ci/emu_cert_report.py emu_cert_results --output report
+    - echo "Report - ${CI_JOB_URL}/artifacts/file/report/index.html"
+  artifacts:
+    paths:
+      - "report/"
+    when: always
+    expire_in: 30 days
+  tags: ["host_test"]
+
 build_upstream_examples:
     resource_group: build_upstream_examples
     extends:
