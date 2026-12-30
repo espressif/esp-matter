@@ -130,36 +130,40 @@ bool cross_validate_cert(bool is_pai, const ByteSpan &da_cert, const ByteSpan &c
     uint8_t da_cert_akid_buf[Crypto::kAuthorityKeyIdentifierLength] = {0};
     MutableByteSpan da_cert_issuer(da_cert_issuer_buf);
     MutableByteSpan da_cert_akid(da_cert_akid_buf);
-    Crypto::ExtractIssuerFromX509Cert(da_cert, da_cert_issuer);
-    Crypto::ExtractAKIDFromX509Cert(da_cert, da_cert_akid);
+    if (Crypto::ExtractIssuerFromX509Cert(da_cert, da_cert_issuer) != CHIP_NO_ERROR ||
+            Crypto::ExtractAKIDFromX509Cert(da_cert, da_cert_akid) != CHIP_NO_ERROR) {
+        return false;
+    }
 
     if (is_pai) {
-        uint8_t subject_or_issuer_buf[Crypto::kMaxCertificateDistinguishedNameLength];
-        uint8_t skid_or_akid_buf[Crypto::kSubjectKeyIdentifierLength];
+        uint8_t subject_or_issuer_buf[Crypto::kMaxCertificateDistinguishedNameLength] = {0};
+        uint8_t skid_or_akid_buf[Crypto::kSubjectKeyIdentifierLength] = {0};
         MutableByteSpan subject(subject_or_issuer_buf);
         MutableByteSpan skid(skid_or_akid_buf);
-        Crypto::ExtractSubjectFromX509Cert(crl_signer_cert, subject);
-        Crypto::ExtractSKIDFromX509Cert(crl_signer_cert, skid);
+        if (Crypto::ExtractSubjectFromX509Cert(crl_signer_cert, subject) != CHIP_NO_ERROR ||
+                Crypto::ExtractSKIDFromX509Cert(crl_signer_cert, skid) != CHIP_NO_ERROR) {
+            return false;
+        }
         if (da_cert_issuer.data_equal(subject) && da_cert_akid.data_equal(skid)) {
             return true;
         } else {
             MutableByteSpan issuer(subject_or_issuer_buf);
             MutableByteSpan akid(skid_or_akid_buf);
-            Crypto::ExtractIssuerFromX509Cert(crl_signer_cert, issuer);
-            Crypto::ExtractAKIDFromX509Cert(crl_signer_cert, akid);
+            if (Crypto::ExtractIssuerFromX509Cert(crl_signer_cert, issuer) != CHIP_NO_ERROR ||
+                    Crypto::ExtractAKIDFromX509Cert(crl_signer_cert, akid) != CHIP_NO_ERROR) {
+                return false;
+            }
             return da_cert_issuer.data_equal(issuer) && da_cert_akid.data_equal(akid);
         }
     } else {
-        uint8_t subject_buf[Crypto::kMaxCertificateDistinguishedNameLength];
-        uint8_t skid_buf[Crypto::kSubjectKeyIdentifierLength];
+        uint8_t subject_buf[Crypto::kMaxCertificateDistinguishedNameLength] = {0};
+        uint8_t skid_buf[Crypto::kSubjectKeyIdentifierLength] = {0};
         MutableByteSpan subject(subject_buf);
         MutableByteSpan skid(skid_buf);
-        if (crl_signer_delegator.size() > 0) {
-            Crypto::ExtractSubjectFromX509Cert(crl_signer_delegator, subject);
-            Crypto::ExtractSKIDFromX509Cert(crl_signer_delegator, skid);
-        } else {
-            Crypto::ExtractSubjectFromX509Cert(crl_signer_cert, subject);
-            Crypto::ExtractSKIDFromX509Cert(crl_signer_cert, skid);
+        const ByteSpan &issuer_cert = crl_signer_delegator.size() > 0 ? crl_signer_delegator : crl_signer_cert;
+        if (Crypto::ExtractSubjectFromX509Cert(issuer_cert, subject) != CHIP_NO_ERROR ||
+                Crypto::ExtractSKIDFromX509Cert(issuer_cert, skid) != CHIP_NO_ERROR) {
+            return false;
         }
         return da_cert_issuer.data_equal(subject) && da_cert_akid.data_equal(skid);
     }
@@ -169,12 +173,15 @@ bool cross_validate_cert(bool is_pai, const ByteSpan &da_cert, const ByteSpan &c
 
 bool check_crl_signer_cert(const mbedtls_x509_crl *crl, const ByteSpan &crl_signer_cert)
 {
-    uint8_t signer_cert_subject_buf[Crypto::kMaxCertificateDistinguishedNameLength];
-    uint8_t signer_cert_skid_buf[Crypto::kSubjectKeyIdentifierLength];
+    uint8_t signer_cert_subject_buf[Crypto::kMaxCertificateDistinguishedNameLength] = {0};
+    uint8_t signer_cert_skid_buf[Crypto::kSubjectKeyIdentifierLength] = {0};
     MutableByteSpan signer_cert_subject(signer_cert_subject_buf);
     MutableByteSpan signer_cert_skid(signer_cert_skid_buf);
-    Crypto::ExtractSubjectFromX509Cert(crl_signer_cert, signer_cert_subject);
-    Crypto::ExtractSKIDFromX509Cert(crl_signer_cert, signer_cert_skid);
+    if (Crypto::ExtractSubjectFromX509Cert(crl_signer_cert, signer_cert_subject) != CHIP_NO_ERROR ||
+            Crypto::ExtractSKIDFromX509Cert(crl_signer_cert, signer_cert_skid) != CHIP_NO_ERROR) {
+        ESP_LOGE(TAG, "Failed to extract CRLSignerCertificate fields");
+        return false;
+    }
     if (!signer_cert_subject.data_equal(ByteSpan((uint8_t *)crl->issuer_raw.p, crl->issuer_raw.len))) {
         ESP_LOGE(TAG, "The CRLSignerCertificate is not the issuer of CRL");
         return false;

@@ -165,9 +165,12 @@ void dcl_revocation_point_da_revocation_delegate::CheckForRevokedDACChain(
 
 bool dcl_revocation_point_da_revocation_delegate::IsCertRevoked(const ByteSpan &certDer, bool isPAI)
 {
-    uint8_t da_cert_akid_buf[Crypto::kAuthorityKeyIdentifierLength];
+    uint8_t da_cert_akid_buf[Crypto::kAuthorityKeyIdentifierLength] = { 0 };
     MutableByteSpan da_cert_akid(da_cert_akid_buf);
-    Crypto::ExtractAKIDFromX509Cert(certDer, da_cert_akid);
+    if (Crypto::ExtractAKIDFromX509Cert(certDer, da_cert_akid) != CHIP_NO_ERROR) {
+        ESP_LOGE(TAG, "Failed to extract AKID from certificate");
+        return false;
+    }
     uint8_t crl_signer_cert_buf[Crypto::kMax_x509_Certificate_Length];
     MutableByteSpan crl_signer_cert(crl_signer_cert_buf);
     uint8_t crl_signer_delegator_buf[Crypto::kMax_x509_Certificate_Length];
