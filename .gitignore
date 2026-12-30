@@ -13,6 +13,7 @@ tools/chip-tool/
 .zap/
 .DS_Store
 pytest_embedded_log
+emu_cert_results
 cppcheck_report.txt
 
 # Secure boot signing keys - never commit private keys

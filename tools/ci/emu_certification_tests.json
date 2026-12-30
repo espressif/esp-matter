@@ -1,0 +1,25 @@
+{
+  "commissioning_args": "--commissioning-method on-network --passcode 20202021",
+  "test_cases": [
+    "TC_IDM_10_1",
+    "TC_IDM_11_1",
+    "TC_IDM_12_1",
+    "TC_DESC_2_2",
+    "TC_DT_1_1",
+    "TC_SM_1_1",
+    "TC_SM_1_2",
+    "TC_IDM_10_2",
+    "TC_IDM_10_3",
+    {"name": "TC_IDM_10_6", "script": "TC_DeviceConformance.py", "test_case": "test_TC_IDM_10_6"},
+    {"name": "TC_IDM_14_1", "script": "TC_DeviceConformance.py", "test_case": "test_TC_IDM_14_1"},
+    {"name": "TC_IDM_9_1", "script": "TC_IDM_9_1.py"},
+    {"name": "TC_IDM_2_2", "script": "TC_IDM_2_2.py"},
+    {"name": "TC_IDM_2_3", "script": "TC_IDM_2_3.py"},
+    {"name": "TC_IDM_3_2", "script": "TC_IDM_3_2.py"},
+    {"name": "TC_IDM_1_2", "script": "TC_IDM_1_2.py"},
+    {"name": "TC_IDM_1_5", "script": "TC_IDM_1_5.py"},
+    {"name": "TC_IDM_5_2", "script": "TC_IDM_5_2.py"},
+    {"name": "TC_IDM_4_2", "script": "TC_IDM_4_2.py"},
+    {"name": "TC_IDM_4_3", "script": "TC_IDM_4_3.py"}
+  ]
+}
