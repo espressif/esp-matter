@@ -40,7 +40,7 @@ namespace Credentials {
 #ifdef CONFIG_DCL_REVOCATION_POINTS_REVOKED_DAC_CHAIN_CHECK
 
 typedef struct parse_revocation_points_ctx {
-    esp_err_t err = ESP_OK;
+    esp_err_t err = ESP_FAIL;
     MutableByteSpan &out_crl_signer_cert;
     MutableByteSpan &out_crl_signer_delegator;
     MutableCharSpan &out_crl_url;
@@ -126,7 +126,7 @@ static void parse_revocation_points_response(http_resp_t *resp, void *ctx)
 }
 
 typedef struct download_crl_ctx {
-    esp_err_t err = ESP_OK;
+    esp_err_t err = ESP_FAIL;
     MutableByteSpan &out_crl;
 } download_crl_ctx_t;
 
