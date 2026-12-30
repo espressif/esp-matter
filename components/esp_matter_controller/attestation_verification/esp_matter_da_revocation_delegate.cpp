@@ -99,7 +99,9 @@ static void parse_revocation_points_response(http_resp_t *resp, void *ctx)
                         }
                     }
                 }
-                if (crl_signer_delegator_value) {
+                if (!crl_signer_delegator_value) {
+                    resp_ctx->out_crl_signer_delegator.reduce_size(0);
+                } else {
                     size_t crl_signer_delegator_len = strlen(crl_signer_delegator_value);
                     if (crl_signer_delegator_len == 0) {
                         resp_ctx->out_crl_signer_delegator.reduce_size(0);
@@ -109,13 +111,18 @@ static void parse_revocation_points_response(http_resp_t *resp, void *ctx)
                         if (crl_signer_delegator_pem) {
                             memcpy(crl_signer_delegator_pem, crl_signer_delegator_value, crl_signer_delegator_len);
                             remove_backslash_n(crl_signer_delegator_pem);
-                            size_t der_cert_len = resp_ctx->out_crl_signer_cert.size();
+                            size_t der_cert_len = resp_ctx->out_crl_signer_delegator.size();
                             if (convert_pem_to_der(crl_signer_delegator_pem,
                                                    resp_ctx->out_crl_signer_delegator.data(),
                                                    &der_cert_len) == ESP_OK) {
                                 resp_ctx->out_crl_signer_delegator.reduce_size(der_cert_len);
+                            } else {
+                                ESP_LOGE(TAG, "Failed to convert the CRL signer delegator to DER");
+                                resp_ctx->err = ESP_FAIL;
                             }
                             esp_matter_mem_free(crl_signer_delegator_pem);
+                        } else {
+                            resp_ctx->err = ESP_ERR_NO_MEM;
                         }
                     }
                 }
@@ -173,7 +180,7 @@ bool dcl_revocation_point_da_revocation_delegate::IsCertRevoked(const ByteSpan &
     }
     uint8_t crl_signer_cert_buf[Crypto::kMax_x509_Certificate_Length];
     MutableByteSpan crl_signer_cert(crl_signer_cert_buf);
-    uint8_t crl_signer_delegator_buf[Crypto::kMax_x509_Certificate_Length];
+    uint8_t crl_signer_delegator_buf[Crypto::kMax_x509_Certificate_Length] = { 0 };
     MutableByteSpan crl_signer_delegator(crl_signer_delegator_buf);
     char crl_url_buf[k_crl_url_max_len];
     MutableCharSpan crl_url(crl_url_buf);
