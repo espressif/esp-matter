@@ -141,6 +141,13 @@ def test_ota_provider(dut: Dut) -> None:
 @pytest.mark.host_test
 @pytest.mark.emu
 @pytest.mark.esp32c3
+def test_da_revocation(dut: Dut) -> None:
+    run_group(dut, "da_revocation")
+
+
+@pytest.mark.host_test
+@pytest.mark.emu
+@pytest.mark.esp32c3
 def test_groupcast_sender(dut: Dut) -> None:
     run_group(dut, "groupcast_sender")
 
