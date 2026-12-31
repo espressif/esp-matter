@@ -192,8 +192,13 @@ extern "C" void app_main()
     app_driver_handle_t switch_handle = app_driver_switch_init();
     app_reset_button_register(switch_handle);
 
-    /* Create a Matter node and add the mandatory Root Node device type on endpoint 0 */
+    /* create a configuration for the Root Node and enable per-group addressing for compatability with pre-1.6 devices */
     node::config_t node_config;
+    node_config.root_node.groupcast.feature_flags =
+        cluster::groupcast::feature::listener::get_id() |
+        cluster::groupcast::feature::per_group::get_id();
+
+    /* Create a Matter node and add the mandatory Root Node device type on endpoint 0 */
     node_t *node = node::create(&node_config, app_attribute_update_cb, app_identification_cb);
     ABORT_APP_ON_FAILURE(node != nullptr, ESP_LOGE(TAG, "Failed to create Matter node"));
 #ifdef CONFIG_ENABLE_SNTP_TIME_SYNC
