@@ -1,0 +1,16 @@
+# Overlay for running under esp-emu (https://github.com/espressif/esp-emulator).
+# Use with: -D SDKCONFIG_DEFAULTS="sdkconfig.defaults;sdkconfig.defaults.emu"
+
+CONFIG_BT_ENABLED=n
+CONFIG_ENABLE_WIFI_STATION=n
+CONFIG_ENABLE_WIFI_AP=n
+CONFIG_ETH_USE_OPENETH=y
+CONFIG_ENABLE_ETHERNET_TELEMETRY=y
+
+CONFIG_EFUSE_VIRTUAL=y
+
+CONFIG_MAX_EVENT_QUEUE_SIZE=200
+
+# The test gives the device a discriminator of its own. Keep it out of the
+# "nvs" partition, which the test erases after each certification test.
+CONFIG_CHIP_FACTORY_NAMESPACE_PARTITION_LABEL="fctry"

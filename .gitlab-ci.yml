@@ -11,9 +11,14 @@ stages:
     - target_test
     - docs
 
+.if_emu_certification: &if_emu_certification
+  if: $CI_PIPELINE_SOURCE == "schedule" || $RUN_EMU_CERTIFICATION == "1"
+
 workflow:
   rules:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    # These run on the branch even when it has an open merge request.
+    - <<: *if_emu_certification
     - if: $CI_COMMIT_BRANCH && $CI_OPEN_MERGE_REQUESTS
       when: never
     - if: $CI_COMMIT_BRANCH
@@ -133,6 +138,11 @@ variables:
   - git checkout FETCH_HEAD
   - git submodule update --init --recursive --depth 1
   - cd ${CI_PROJECT_DIR}
+
+.install_esp_emu: &install_esp_emu
+  - curl -fsSL https://raw.githubusercontent.com/espressif/esp-emulator/main/install.sh | sh
+  - export PATH=${HOME}/.local/bin:${PATH}
+  - esp-emu --version
 
 .build_matter_examples: &build_matter_examples
     - export MATTER_EXAMPLES_PATH=$ESP_MATTER_PATH/connectedhomeip/connectedhomeip/examples
@@ -428,6 +438,8 @@ build_nopytest_remaining_examples_manual:
   variables:
     NINJA_JOBS: "12"
   rules:
+    - <<: *if_emu_certification
+      when: never
     - if: $CI_COMMIT_BRANCH == "main" && $CI_PIPELINE_SOURCE == "push"
       when: on_success
     - if: $CI_COMMIT_BRANCH != "main"
@@ -695,6 +707,86 @@ pytest_unit_test_app_emu_generated:
     expire_in: 4 days
   tags: ["host_test"]
 
+build_all_device_types_app_emu:
+  resource_group: build_all_device_types_app_emu
+  extends:
+    - .build_examples_template
+  rules:
+    - <<: *if_emu_certification
+  needs: []
+  artifacts:
+    paths:
+      - "examples/all_device_types_app/build_esp32c3_emu/*.bin"
+      - "examples/all_device_types_app/build_esp32c3_emu/flasher_args.json"
+      - "examples/all_device_types_app/build_esp32c3_emu/config/sdkconfig.json"
+      - "examples/all_device_types_app/build_esp32c3_emu/bootloader/*.bin"
+      - "examples/all_device_types_app/build_esp32c3_emu/partition_table/*.bin"
+    when: always
+    expire_in: 4 days
+  script:
+    - cd ${ESP_MATTER_PATH}/examples/all_device_types_app
+    - idf.py -B build_esp32c3_emu
+      -D SDKCONFIG=build_esp32c3_emu/sdkconfig
+      -D SDKCONFIG_DEFAULTS="sdkconfig.defaults;sdkconfig.defaults.emu"
+      set-target esp32c3 build
+
+pytest_all_device_types_emu_certification:
+  stage: target_test
+  image: ${DOCKER_IMAGE_NAME}:chip_${CHIP_SHORT_HASH}_idf_${IDF_CHECKOUT_REF}
+  rules:
+    - <<: *if_emu_certification
+  needs:
+    - build_all_device_types_app_emu
+  variables:
+    # "all", or comma separated device type names.
+    EMU_DEVICE_TYPES: "all"
+  parallel: 6
+  script:
+    - cd ${ESP_MATTER_PATH}
+    - rm -rf connectedhomeip/connectedhomeip
+    - ln -s ${CHIP_SUBMODULE_PATH} connectedhomeip/connectedhomeip
+    - source connectedhomeip/connectedhomeip/out/py-env/bin/activate
+    - *install_esp_emu
+    - pip install -r tools/ci/requirements.txt
+    # Jobs on one runner see the mDNS records of each other's devices. The
+    # controller finds a device by the upper 4 bits of its discriminator. The
+    # jobs of a pipeline have consecutive ids, so each gets other upper bits,
+    # and none gets those of the default discriminator (0xF00).
+    - export EMU_CERT_DISCRIMINATOR=$(( (CI_JOB_ID % 15) * 256 + CI_JOB_ID % 256 ))
+    - pytest examples/all_device_types_app/pytest_all_device_types_emu.py
+      --target esp32c3
+      --embedded-services idf,espemu
+      --espemu-extra-args="--net user,mdns-nat=yes"
+      --junitxml=XUNIT_RESULT.xml
+  artifacts:
+    paths:
+      - "emu_cert_results/"
+    reports:
+      junit: XUNIT_RESULT.xml
+    when: always
+    expire_in: 1 week
+  # On the runners without the "brew" tag, the mDNS traffic of other jobs
+  # crashes the emulated device.
+  tags: ["host_test", "brew"]
+
+report_all_device_types_emu_certification:
+  stage: target_test
+  image: ${DOCKER_IMAGE_NAME}:chip_${CHIP_SHORT_HASH}_idf_${IDF_CHECKOUT_REF}
+  rules:
+    - <<: *if_emu_certification
+      when: always
+  needs:
+    - pytest_all_device_types_emu_certification
+  script:
+    - python3 tools/ci/emu_cert_report.py emu_cert_results --output report
+    - echo "Report - ${CI_JOB_URL}/artifacts/file/report/index.html"
+  artifacts:
+    paths:
+      - "report/"
+    when: always
+    expire_in: 30 days
+  tags: ["host_test"]
+
 build_upstream_examples:
     resource_group: build_upstream_examples
     extends:
@@ -776,6 +868,10 @@ build_esp_rainmaker_apps:
     image: ${DOCKER_IMAGE_NAME}:chip_${CHIP_SHORT_HASH}_idf_${IDF_CHECKOUT_REF}
     # Allow failures to avoid circular dependency with any breaking changes in the Esp-Matter SDK.
     allow_failure: true
+    rules:
+      - <<: *if_emu_certification
+        when: never
+      - when: on_success
 
     tags:
       - build

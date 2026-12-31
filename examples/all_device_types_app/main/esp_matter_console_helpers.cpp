@@ -661,6 +661,11 @@ int create(uint8_t device_type_index)
         endpoint = esp_matter::endpoint::thread_border_router::create(node, &tbr_config, ENDPOINT_FLAG_DESTROYABLE, NULL);
         break;
     }
+#else
+    case ESP_MATTER_THREAD_BORDER_ROUTER: {
+        ESP_LOGE(TAG, "Device type not supported in this build: OpenThread border router should be enabled");
+        return 1;
+    }
 #endif
     case ESP_MATTER_MOUNTED_ON_OFF_CONTROL: {
         esp_matter::endpoint::mounted_on_off_control::config_t mounted_on_off_control_config;
@@ -856,7 +861,7 @@ int create(uint8_t device_type_index)
                                                    : chip::to_underlying(NetworkCommissioning::Feature::kWiFiNetworkInterface);
         endpoint = esp_matter::endpoint::secondary_network_interface::create(node, &config, ENDPOINT_FLAG_DESTROYABLE, nullptr);
 #else
-        ESP_LOGE(TAG, "Both Thread and Wi-Fi station drivers should be enabled");
+        ESP_LOGE(TAG, "Device type not supported in this build: both Thread and Wi-Fi station drivers should be enabled");
         return 1;
 #endif
         break;

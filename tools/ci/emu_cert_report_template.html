@@ -1,0 +1,535 @@
+<!doctype html>
+<!--
+  SPDX-FileCopyrightText: 2026 Espressif Systems (Shanghai) CO LTD
+  SPDX-License-Identifier: Apache-2.0
+
+  Template of the emulated certification test report. tools/ci/emu_cert_report.py
+  replaces the REPORT data and the embedded logs.
+-->
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Matter certification tests</title>
+<style>
+  html[data-theme="dark"] {
+    --canvas: #111217; --panel: #181b1f; --panel-2: #22252b; --panel-hi: #1f2329;
+    --border: rgba(204,204,220,0.09); --border-2: rgba(204,204,220,0.16);
+    --ink: #ccccdc; --ink-2: #9a9aa6; --ink-weak: rgba(204,204,220,0.45);
+    --track: rgba(204,204,220,0.09);
+    --green: #73bf69; --green-txt: #6ccf8e; --yellow: #f2cc0c; --orange: #ff9830;
+    --red: #f2495c; --red-txt: #ff7383; --blue: #5794f2; --purple: #b877d9;
+    --grey: #7b8089; --nav: #0b0c0e; --shadow: none;
+  }
+  html[data-theme="light"] {
+    --canvas: #f4f5f5; --panel: #ffffff; --panel-2: #f4f5f5; --panel-hi: #fbfbfb;
+    --border: rgba(36,41,46,0.12); --border-2: rgba(36,41,46,0.22);
+    --ink: #24292e; --ink-2: #5b636b; --ink-weak: rgba(36,41,46,0.45);
+    --track: rgba(36,41,46,0.08);
+    --green: #3eb15b; --green-txt: #1a7f37; --yellow: #d9a400; --orange: #c96a00;
+    --red: #cf222e; --red-txt: #cf222e; --blue: #3d71d9; --purple: #8250df;
+    --grey: #7a828b; --nav: #ffffff; --shadow: 0 1px 2px rgba(36,41,46,0.06);
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { margin: 0; }
+  body { background: var(--canvas); color: var(--ink); font-size: 13px; line-height: 1.4;
+    font-family: "Inter", "Roboto", system-ui, -apple-system, "Segoe UI", sans-serif;
+    -webkit-font-smoothing: antialiased; }
+  .mono { font-variant-numeric: tabular-nums; }
+  code, .code { font-family: ui-monospace, SFMono-Regular, Menlo, "Roboto Mono", monospace; font-size: 12px; }
+  button { font-family: inherit; }
+  :focus-visible { outline: 2px solid var(--blue); outline-offset: 1px; }
+
+  /* top bar */
+  .navbar { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: 10px;
+    height: 44px; padding: 0 16px; background: var(--nav); border-bottom: 1px solid var(--border); }
+  .crumbs { display: flex; align-items: baseline; gap: 7px; min-width: 0; }
+  .crumbs .c-cur { font-weight: 600; font-size: 15px; letter-spacing: -0.01em; white-space: nowrap;
+    overflow: hidden; text-overflow: ellipsis; }
+  .crumbs .c-sep { color: var(--ink-weak); }
+  .crumbs .c-dim { color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .nav-spacer { flex: 1 1 auto; }
+  .nav-ctrl { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 10px;
+    border: 1px solid var(--border-2); border-radius: 3px; background: var(--panel); color: var(--ink-2);
+    font-size: 12.5px; cursor: pointer; white-space: nowrap; text-decoration: none; }
+  .nav-ctrl:hover { color: var(--ink); border-color: var(--ink-weak); }
+  .nav-ctrl b { color: var(--ink); font-weight: 500; }
+  span.nav-ctrl { cursor: default; }
+
+  /* layout */
+  .wrap { padding: 12px 16px 48px; max-width: 1560px; margin: 0 auto; }
+  .rowlabel { display: flex; align-items: center; gap: 8px; color: var(--ink-2); font-size: 11px;
+    font-weight: 600; text-transform: uppercase; letter-spacing: 0.07em; margin: 16px 2px 8px; }
+  .rowlabel::after { content: ""; flex: 1 1 auto; height: 1px; background: var(--border); }
+  .grid { display: grid; grid-template-columns: repeat(12, 1fr); gap: 8px; }
+  .span2 { grid-column: span 2; } .span3 { grid-column: span 3; } .span4 { grid-column: span 4; }
+  .span5 { grid-column: span 5; } .span7 { grid-column: span 7; } .span12 { grid-column: span 12; }
+  .panel { background: var(--panel); border: 1px solid var(--border); border-radius: 3px;
+    box-shadow: var(--shadow); display: flex; flex-direction: column; min-width: 0; }
+  .panel-head { display: flex; align-items: center; gap: 6px; padding: 8px 12px 5px; min-height: 32px; flex-wrap: wrap; }
+  .panel-title { font-size: 12.5px; font-weight: 600; }
+  .panel-sub { font-size: 11.5px; color: var(--ink-2); }
+  .panel-body { flex: 1 1 auto; padding: 4px 12px 14px; min-width: 0; }
+
+  /* stat panels */
+  .stat { padding: 12px 14px; min-height: 92px; justify-content: center; border-top: 2px solid var(--accent, var(--border)); }
+  .stat-k { font-size: 12px; color: var(--ink-2); font-weight: 500; margin-bottom: 6px; }
+  .stat-v { font-size: 36px; font-weight: 600; letter-spacing: -0.02em; line-height: 1; }
+  .stat-u { font-size: 16px; font-weight: 500; color: var(--ink-2); margin-left: 3px; }
+  .stat-n { font-size: 11.5px; color: var(--ink-2); margin-top: 6px; }
+  .v-green { color: var(--green-txt); } .v-red { color: var(--red-txt); } .v-blue { color: var(--blue); }
+  .v-yellow { color: var(--yellow); } .v-purple { color: var(--purple); } .v-ink { color: var(--ink); }
+
+  /* gauge, bars, donut */
+  .gauge-wrap { display: flex; align-items: center; justify-content: center; padding: 6px 0 2px; }
+  .gauge { position: relative; }
+  .g-center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center;
+    justify-content: center; padding-bottom: 18px; }
+  .g-val { font-size: 34px; font-weight: 600; letter-spacing: -0.02em; line-height: 1; }
+  .g-unit { font-size: 15px; color: var(--ink-2); font-weight: 500; }
+  .g-lbl { font-size: 10.5px; color: var(--ink-2); text-transform: uppercase; letter-spacing: 0.04em; margin-top: 5px; }
+  .bars { display: flex; flex-direction: column; gap: 9px; padding-top: 6px; max-height: 268px; overflow-y: auto; padding-right: 6px; }
+  .bar-row { display: grid; grid-template-columns: minmax(110px, 40%) 1fr auto; align-items: center; gap: 12px; }
+  .bar-name { font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .bar-track { display: flex; height: 18px; background: var(--track); border-radius: 3px; overflow: hidden; }
+  .bar-track span { display: block; height: 100%; }
+  .bar-val { font-size: 12px; font-weight: 600; min-width: 46px; text-align: right; }
+  .pie-wrap { display: flex; align-items: center; gap: 16px; justify-content: center; padding: 6px 4px 2px; flex-wrap: wrap; }
+  .pie-legend { display: flex; flex-direction: column; gap: 8px; }
+  .ple { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--ink-2); }
+  .ple .dot { width: 10px; height: 10px; border-radius: 2px; flex: none; }
+  .ple b { color: var(--ink); font-weight: 600; }
+
+  /* build details */
+  .build-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 1px;
+    background: var(--border); border: 1px solid var(--border); border-radius: 3px; overflow: hidden; margin-top: 4px; }
+  .build-cell { background: var(--panel); padding: 10px 13px; display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+  .build-cell .bk { font-size: 10.5px; color: var(--ink-2); text-transform: uppercase; letter-spacing: 0.05em; font-weight: 600; }
+  .build-cell .bv { font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .build-cell a { color: var(--blue); }
+
+  /* status colours */
+  .s-PASS { --c: var(--green); --t: var(--green-txt); }
+  .s-FAIL { --c: var(--red); --t: var(--red-txt); }
+  .s-ERROR { --c: var(--orange); --t: var(--orange); }
+  .s-CRASH { --c: var(--purple); --t: var(--purple); }
+  .s-NOT_RUN { --c: var(--grey); --t: var(--ink-2); }
+  .s-SKIP { --c: var(--blue); --t: var(--blue); }
+  .status { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 700;
+    padding: 3px 9px; border-radius: 3px; letter-spacing: 0.03em; white-space: nowrap; text-transform: uppercase;
+    color: var(--t); background: color-mix(in srgb, var(--c) 16%, transparent); }
+  .status .sd { width: 7px; height: 7px; border-radius: 50%; background: var(--c); flex: none; }
+
+  /* failure analysis */
+  .cause-val { min-width: 34px; text-align: right; font-weight: 700; font-size: 12px; }
+  .fa-list { display: flex; flex-direction: column; gap: 7px; padding-top: 4px; max-height: 440px; overflow-y: auto; }
+  .fa-item { display: block; width: 100%; text-align: left; color: inherit; font-size: inherit;
+    border: 1px solid var(--border); border-left: 3px solid var(--c); border-radius: 3px;
+    background: color-mix(in srgb, var(--c) 7%, transparent); padding: 9px 12px; cursor: pointer; }
+  .fa-item:hover { background: color-mix(in srgb, var(--c) 14%, transparent); }
+  .fa-item[disabled] { cursor: default; }
+  .fa-top { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+  .fa-reason { font-size: 12.5px; font-weight: 600; min-width: 0; overflow-wrap: anywhere; }
+  .fa-where { font-size: 11px; color: var(--ink-2); flex: none; white-space: nowrap; }
+  .fa-desc { font-size: 11.5px; color: var(--ink-2); margin-top: 3px; overflow-wrap: anywhere; }
+  .allpass { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 26px 0;
+    color: var(--green-txt); text-align: center; }
+
+  /* results table */
+  .tools { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-left: auto; }
+  .tools input { font: inherit; height: 28px; padding: 0 9px; min-width: 200px; color: var(--ink);
+    background: var(--panel); border: 1px solid var(--border-2); border-radius: 3px; }
+  .chipbtn { height: 28px; padding: 0 10px; border: 1px solid var(--border-2); border-radius: 3px;
+    background: transparent; color: var(--ink-2); font-size: 12px; cursor: pointer; white-space: nowrap; }
+  .chipbtn:hover { color: var(--ink); border-color: var(--ink-weak); }
+  .chipbtn[aria-pressed="true"] { color: var(--ink); background: var(--panel-2); border-color: var(--ink-weak); font-weight: 600; }
+  .tbl-wrap { overflow-x: auto; }
+  .tbl { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  .tbl thead th { text-align: left; font-weight: 600; color: var(--ink-2); font-size: 11px; text-transform: uppercase;
+    letter-spacing: 0.04em; padding: 8px 12px; border-bottom: 1px solid var(--border-2); background: var(--panel-hi); white-space: nowrap; }
+  .tbl tbody td { padding: 8px 12px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+  .tbl tbody tr:last-child td { border-bottom: none; }
+  .tbl tbody tr:hover td { background: var(--panel-hi); }
+  .tbl .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .t-name { font-weight: 500; }
+  .t-why { color: var(--ink-2); font-size: 11.5px; margin-top: 2px; max-width: 520px; overflow-wrap: anywhere;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .zero { color: var(--ink-weak); }
+  .tests { display: flex; flex-wrap: wrap; gap: 4px; }
+  .tc { border: 1px solid color-mix(in srgb, var(--c) 45%, transparent); color: var(--t);
+    background: color-mix(in srgb, var(--c) 13%, transparent); border-radius: 3px; padding: 2px 7px;
+    font-size: 11px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+  .tc:hover { background: color-mix(in srgb, var(--c) 26%, transparent); }
+  .tc[disabled] { cursor: default; opacity: 0.75; }
+  .cellbar { display: flex; align-items: center; gap: 8px; justify-content: flex-end; }
+  .cb-track { width: 72px; height: 8px; border-radius: 2px; background: var(--track); overflow: hidden; flex: none; }
+  .cb-fill { display: block; height: 100%; }
+  .cb-val { min-width: 40px; text-align: right; font-weight: 600; }
+  .linkbtn { border: 1px solid var(--border-2); background: transparent; color: var(--ink-2); border-radius: 3px;
+    padding: 3px 9px; font-size: 11.5px; cursor: pointer; white-space: nowrap; }
+  .linkbtn:hover { color: var(--blue); border-color: var(--blue); }
+  .empty { color: var(--ink-2); padding: 18px 12px; text-align: center; }
+
+  /* log viewer */
+  dialog { width: min(1180px, 95vw); height: 90vh; padding: 0; border: 1px solid var(--border-2);
+    border-radius: 4px; background: var(--panel); color: var(--ink); }
+  dialog::backdrop { background: rgba(0,0,0,0.55); }
+  .viewer { display: flex; flex-direction: column; height: 100%; }
+  .viewer header { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 9px 12px;
+    border-bottom: 1px solid var(--border); }
+  .viewer header .t { font-weight: 600; font-size: 13.5px; margin-right: auto; overflow-wrap: anywhere; }
+  .viewer header input { font: inherit; height: 28px; padding: 0 9px; min-width: 190px; color: var(--ink);
+    background: var(--panel); border: 1px solid var(--border-2); border-radius: 3px; }
+  .viewer .count { color: var(--ink-2); font-size: 12px; min-width: 76px; }
+  .viewer pre { flex: 1; margin: 0; padding: 10px 12px; overflow: auto; white-space: pre; tab-size: 4;
+    background: var(--canvas); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; line-height: 1.45; }
+  .viewer pre.wrapped { white-space: pre-wrap; overflow-wrap: anywhere; }
+  .viewer pre .hit { background: color-mix(in srgb, var(--yellow) 30%, transparent); }
+  .viewer pre .err { color: var(--red-txt); }
+
+  ::-webkit-scrollbar { width: 9px; height: 9px; }
+  ::-webkit-scrollbar-thumb { background: var(--border-2); border-radius: 6px; }
+  @media (max-width: 1100px) {
+    .span2 { grid-column: span 4; } .span3, .span4 { grid-column: span 6; }
+    .span5, .span7 { grid-column: span 12; }
+  }
+  @media (max-width: 620px) {
+    .span2, .span3, .span4 { grid-column: span 12; }
+    .crumbs .c-dim, .crumbs .c-sep, .nav-ctrl.opt { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="navbar">
+  <div class="crumbs">
+    <span class="c-cur" id="navHeader"></span>
+    <span class="c-sep">/</span>
+    <span class="c-dim" id="navTitle"></span>
+  </div>
+  <div class="nav-spacer"></div>
+  <span class="nav-ctrl opt"><span>Report</span><b id="navDate"></b></span>
+  <a class="nav-ctrl opt" id="navPipeline" target="_blank" rel="noopener" hidden><span>Pipeline</span><b></b></a>
+  <button class="nav-ctrl" id="themeBtn" type="button" title="Switch between light and dark" aria-label="Switch between light and dark">
+    <svg width="14" height="14" viewBox="0 0 16 16" fill="none"><path d="M8 1.5v13M8 1.5a6.5 6.5 0 0 1 0 13" stroke="currentColor" stroke-width="1.3"/><circle cx="8" cy="8" r="6.5" stroke="currentColor" stroke-width="1.3"/></svg>
+  </button>
+</div>
+
+<div class="wrap">
+  <div class="rowlabel">Overview</div>
+  <div class="grid" id="statRow"></div>
+  <div class="grid" id="vizRow" style="margin-top:8px"></div>
+  <div id="buildSection"></div>
+  <div id="failSection"></div>
+  <div class="rowlabel">Device types</div>
+  <div class="grid"><div class="panel span12" id="tablePanel"></div></div>
+</div>
+
+<dialog id="viewer"><div class="viewer">
+  <header>
+    <span class="t" id="logTitle"></span>
+    <input type="search" id="logFind" placeholder="Find in log" aria-label="Find in log">
+    <span class="count mono" id="logCount"></span>
+    <button class="chipbtn" id="logOnly" type="button" aria-pressed="false">Matches only</button>
+    <button class="chipbtn" id="logWrap" type="button" aria-pressed="false">Wrap</button>
+    <button class="chipbtn" id="logSave" type="button">Download</button>
+    <button class="chipbtn" id="logClose" type="button">Close</button>
+  </header>
+  <pre id="log"></pre>
+</div></dialog>
+
+<!--LOGS-->
+<script>
+const REPORT = /*REPORT*/{"header": "", "title": "", "meta": {}, "build": [], "tests": [], "devices": []}/*END*/;
+
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const nf = n => Number(n).toLocaleString();
+const LABEL = { PASS: "Pass", FAIL: "Fail", ERROR: "Error", CRASH: "Crash", NOT_RUN: "Not run", SKIP: "Skipped" };
+const COLOR = { PASS: "var(--green)", FAIL: "var(--red)", ERROR: "var(--orange)", CRASH: "var(--purple)", NOT_RUN: "var(--grey)", SKIP: "var(--blue)" };
+const ORDER = ["PASS", "FAIL", "ERROR", "CRASH", "NOT_RUN", "SKIP"];
+/* Not run and skipped tests are left out of the pass rate. */
+const executed = t => !["NOT_RUN", "SKIP"].includes(t.status);
+const failedRun = t => !["PASS", "NOT_RUN", "SKIP"].includes(t.status);
+const D = REPORT.devices || [];
+const RUNS = D.flatMap(d => d.tests.map(t => ({ ...t, device: d.name })));
+const count = (list, status) => list.filter(x => x.status === status).length;
+const N = Object.fromEntries(ORDER.map(s => [s, count(RUNS, s)]));
+const EXECUTED = RUNS.filter(executed).length;
+const pct = (a, b) => (b ? Math.round((a / b) * 1000) / 10 : 0);
+const RATE = pct(N.PASS, EXECUTED);
+const rateColor = p => (p >= 90 ? "var(--green)" : p >= 75 ? "var(--yellow)" : p >= 50 ? "var(--orange)" : "var(--red)");
+const rateClass = p => (p >= 90 ? "v-green" : p >= 75 ? "v-yellow" : "v-red");
+const plural = (n, one, many) => `${nf(n)} ${n === 1 ? one : many}`;
+const realProblems = t => (t.problems || []).filter(p => p.severity !== "NOTE");
+const shortTest = name => name.replace(/^TC_/, "").replace(/_/g, " ").replace(/ (\d+) (\d+)/, " $1.$2");
+
+/* header */
+document.getElementById("navHeader").textContent = REPORT.header;
+document.getElementById("navTitle").textContent = REPORT.title;
+document.getElementById("navDate").textContent = REPORT.meta.date || "";
+document.title = `${REPORT.header} · ${REPORT.title}`;
+if (REPORT.meta.pipeline_url) {
+  const a = document.getElementById("navPipeline");
+  a.href = REPORT.meta.pipeline_url;
+  a.querySelector("b").textContent = "#" + REPORT.meta.pipeline_id;
+  a.hidden = false;
+}
+
+/* overview */
+function stat(k, value, cls, accent, note) {
+  return `<div class="panel stat span2" style="--accent:${accent}">
+    <div class="stat-k">${k}</div><div class="stat-v ${cls}">${value}</div>
+    <div class="stat-n">${note}</div></div>`;
+}
+const DEV_PASS = count(D, "PASS");
+const BAD = N.FAIL + N.ERROR;
+document.getElementById("statRow").innerHTML = [
+  stat("Device types", nf(D.length), "v-blue", "var(--blue)", plural(REPORT.tests.length, "test case", "test cases") + " each"),
+  stat("Fully passing", nf(DEV_PASS), DEV_PASS === D.length ? "v-green" : "v-ink", "var(--green)", `of ${nf(D.length)} device types`),
+  stat("Test runs", nf(EXECUTED), "v-ink", "var(--ink-weak)", RUNS.length > EXECUTED ? `${nf(RUNS.length - EXECUTED)} more not run or skipped` : "all executed"),
+  stat("Pass rate", `${RATE}<span class="stat-u">%</span>`, rateClass(RATE), rateColor(RATE), `${nf(N.PASS)} of ${nf(EXECUTED)} runs`),
+  stat("Failed runs", nf(BAD), BAD ? "v-red" : "v-green", BAD ? "var(--red)" : "var(--green)", N.ERROR ? `${nf(N.ERROR)} of them errors` : "test failures"),
+  stat("Device crashes", nf(N.CRASH), N.CRASH ? "v-purple" : "v-green", N.CRASH ? "var(--purple)" : "var(--green)", "firmware crashes during a test"),
+].join("");
+
+function arc(cx, cy, r, start, sweep) {
+  const rad = d => (d * Math.PI) / 180, a0 = rad(start), a1 = rad(start + sweep);
+  return `M ${(cx + r * Math.cos(a0)).toFixed(2)} ${(cy + r * Math.sin(a0)).toFixed(2)} A ${r} ${r} 0 ${sweep > 180 ? 1 : 0} 1 ${(cx + r * Math.cos(a1)).toFixed(2)} ${(cy + r * Math.sin(a1)).toFixed(2)}`;
+}
+function gaugePanel() {
+  const size = 168, c = size / 2, r = 66, w = 16;
+  return `<div class="panel span4">
+    <div class="panel-head"><span class="panel-title">Overall pass rate</span></div>
+    <div class="panel-body"><div class="gauge-wrap"><div class="gauge" style="width:${size}px;height:${size}px">
+      <svg width="${size}" height="${size}" role="img" aria-label="Pass rate ${RATE} percent">
+        <path d="${arc(c, c, r, 135, 270)}" fill="none" stroke="var(--track)" stroke-width="${w}" stroke-linecap="round"/>
+        <path d="${arc(c, c, r, 135, Math.max(0.4, 270 * RATE / 100))}" fill="none" stroke="${rateColor(RATE)}" stroke-width="${w}" stroke-linecap="round"/>
+      </svg>
+      <div class="g-center"><div class="g-val ${rateClass(RATE)}">${RATE}<span class="g-unit">%</span></div>
+        <div class="g-lbl">${nf(N.PASS)} / ${nf(EXECUTED)} passed</div></div>
+    </div></div></div></div>`;
+}
+function stackedBar(list) {
+  const total = list.length || 1;
+  return ORDER.filter(s => count(list, s)).map(s =>
+    `<span style="width:${(count(list, s) / total) * 100}%;background:${COLOR[s]}" title="${LABEL[s]}: ${count(list, s)}"></span>`).join("");
+}
+function byTestPanel() {
+  const rows = REPORT.tests.map(name => {
+    const list = RUNS.filter(t => t.name === name);
+    const done = list.filter(executed);
+    return { name, list, rate: pct(count(done, "PASS"), done.length) };
+  }).sort((a, b) => a.rate - b.rate || a.name.localeCompare(b.name));
+  const body = rows.map(r => `<div class="bar-row">
+      <span class="bar-name" title="${esc(r.name)}">${esc(r.name)}</span>
+      <span class="bar-track">${stackedBar(r.list)}</span>
+      <span class="bar-val mono" style="color:${rateColor(r.rate)}">${r.rate}%</span></div>`).join("");
+  return `<div class="panel span5">
+    <div class="panel-head"><span class="panel-title">Pass rate by test case</span>
+      <span class="panel-sub">· ${plural(rows.length, "test case", "test cases")}, worst first</span></div>
+    <div class="panel-body"><div class="bars">${body}</div></div></div>`;
+}
+function piePanel() {
+  const size = 132, c = size / 2, r = 52, C = 2 * Math.PI * r, total = RUNS.length || 1;
+  let acc = 0;
+  const segs = ORDER.filter(s => N[s]);
+  const arcs = segs.map(s => {
+    const len = (N[s] / total) * C;
+    const out = `<circle cx="${c}" cy="${c}" r="${r}" fill="none" stroke="${COLOR[s]}" stroke-width="26" stroke-dasharray="${len} ${C - len}" stroke-dashoffset="${-acc}"><title>${LABEL[s]}: ${N[s]}</title></circle>`;
+    acc += len;
+    return out;
+  }).join("");
+  const legend = segs.map(s => `<div class="ple"><span class="dot" style="background:${COLOR[s]}"></span>${LABEL[s]} <b class="mono">${nf(N[s])}</b><span class="mono">${pct(N[s], total)}%</span></div>`).join("");
+  return `<div class="panel span3">
+    <div class="panel-head"><span class="panel-title">Result distribution</span><span class="panel-sub">· ${nf(RUNS.length)} test runs</span></div>
+    <div class="panel-body"><div class="pie-wrap">
+      <svg width="${size}" height="${size}" style="transform:rotate(-90deg)" role="img" aria-label="Result distribution">
+        <circle cx="${c}" cy="${c}" r="${r}" fill="none" stroke="var(--track)" stroke-width="26"/>${arcs}</svg>
+      <div class="pie-legend">${legend}</div></div></div></div>`;
+}
+document.getElementById("vizRow").innerHTML = gaugePanel() + byTestPanel() + piePanel();
+
+/* build details */
+if ((REPORT.build || []).length) {
+  const cells = REPORT.build.map(b => `<div class="build-cell"><span class="bk">${esc(b.k)}</span>
+    <span class="bv${b.code ? " code" : ""}" title="${esc(b.v)}">${b.href ? `<a href="${esc(b.href)}" target="_blank" rel="noopener">${esc(b.v)}</a>` : esc(b.v)}</span></div>`).join("");
+  document.getElementById("buildSection").innerHTML = `<div class="rowlabel">Build details</div>
+    <div class="grid"><div class="panel span12"><div class="panel-body" style="padding-top:10px"><div class="build-grid">${cells}</div></div></div></div>`;
+}
+
+/* failure analysis */
+const reasonsOf = t => {
+  const problems = realProblems(t).map(p => p.problem);
+  return problems.length ? problems : [t.reason || "failed without a reported reason"];
+};
+/* Same kind of failure on different attributes, commands or endpoints is one cause. */
+const causeOf = reason => reason.split(/\. |: | \(/)[0]
+  .replace(/\b(Attribute|Command|Event|Cluster|Endpoint) (0x[0-9a-f]+|\d+|[A-Z]\w+)/gi, "$1")
+  .replace(/\b0x[0-9a-f]+\b|\b\d+\b/gi, "N").trim();
+const logAttrs = (id, name, goto) => (id ? ` data-log="${id}" data-name="${esc(name)}" data-goto="${esc(goto || "")}"` : " disabled");
+function failSection() {
+  const failed = RUNS.filter(failedRun);
+  if (!failed.length) {
+    return `<div class="rowlabel">Failure analysis</div><div class="grid"><div class="panel span12"><div class="panel-body">
+      <div class="allpass"><svg width="30" height="30" viewBox="0 0 16 16" fill="none"><path d="M13 4.5 6.5 11 3 7.5" stroke="var(--green)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      No failures: all ${nf(EXECUTED)} executed test runs passed.</div></div></div></div>`;
+  }
+  const causes = {};
+  failed.forEach(t => reasonsOf(t).forEach(full => {
+    const reason = causeOf(full);
+    const c = (causes[reason] = causes[reason] || { reason, status: t.status, devices: new Set() });
+    c.devices.add(t.device);
+  }));
+  const list = Object.values(causes).sort((a, b) => b.devices.size - a.devices.size || a.reason.localeCompare(b.reason));
+  const max = list[0].devices.size;
+  const causeRows = list.map(c => `<div class="bar-row" title="${esc(c.reason)}&#10;&#10;${esc([...c.devices].sort().join(", "))}">
+      <span class="bar-name">${esc(c.reason)}</span>
+      <span class="bar-track"><span style="width:${Math.max(3, (c.devices.size / max) * 100)}%;background:${COLOR[c.status]}"></span></span>
+      <span class="cause-val mono">${c.devices.size}</span></div>`).join("");
+  const items = failed.map(t => {
+    const problems = realProblems(t);
+    const head = problems.length ? problems[0].problem : (t.reason || "failed without a reported reason");
+    const desc = problems.length
+      ? esc(problems[0].location) + (problems.length > 1 ? ` · and ${plural(problems.length - 1, "more problem", "more problems")}` : "")
+      : "";
+    return `<button type="button" class="fa-item s-${t.status}"${logAttrs(t.log, `${t.device} · ${t.name}`, t.test_case)}>
+      <div class="fa-top"><span class="fa-reason">${esc(head)}</span>
+        <span class="fa-where"><span class="code">${esc(t.device)}</span> · ${esc(t.name)} · ${LABEL[t.status]}</span></div>
+      ${desc ? `<div class="fa-desc">${desc}</div>` : ""}</button>`;
+  }).join("");
+  return `<div class="rowlabel">Failure analysis</div><div class="grid">
+    <div class="panel span5"><div class="panel-head"><span class="panel-title">Failures by cause</span>
+      <span class="panel-sub">· device types affected</span></div>
+      <div class="panel-body"><div class="bars">${causeRows}</div></div></div>
+    <div class="panel span7"><div class="panel-head"><span class="panel-title">Failure detail</span>
+      <span class="panel-sub">· ${plural(failed.length, "failed run", "failed runs")}, select one to open its log</span></div>
+      <div class="panel-body"><div class="fa-list">${items}</div></div></div></div>`;
+}
+document.getElementById("failSection").innerHTML = failSection();
+
+/* device type table */
+function deviceRow(d) {
+  const done = d.tests.filter(executed);
+  const passed = count(d.tests, "PASS"), failed = done.length - passed;
+  const rate = pct(passed, done.length);
+  const why = d.setup_error || d.tests.filter(failedRun)
+    .map(t => `${t.name}: ${reasonsOf(t)[0]}`).join(" · ");
+  const chips = d.tests.map(t => `<button type="button" class="tc s-${t.status}" title="${esc(t.name)}: ${LABEL[t.status]}${t.reason ? " · " + esc(t.reason) : ""}"${logAttrs(t.log, `${d.name} · ${t.name}`, t.test_case)}>${esc(shortTest(t.name))}</button>`).join("");
+  const bar = done.length
+    ? `<div class="cellbar"><span class="cb-track"><span class="cb-fill" style="width:${Math.max(2, rate)}%;background:${rateColor(rate)}"></span></span><span class="cb-val mono" style="color:${rateColor(rate)}">${rate}%</span></div>`
+    : `<span class="zero">n/a</span>`;
+  return `<tr data-status="${d.status}" data-name="${esc(d.name.toLowerCase())}">
+    <td><div class="t-name code">${esc(d.name)}</div>${why ? `<div class="t-why" title="${esc(why)}">${esc(why)}</div>` : ""}</td>
+    <td><div class="tests">${chips}</div></td>
+    <td class="num"><b class="${passed ? "v-green" : "zero"}">${passed}</b></td>
+    <td class="num"><b class="${failed ? "v-red" : "zero"}">${failed}</b></td>
+    <td>${bar}</td>
+    <td><span class="status s-${d.status}"><span class="sd"></span>${LABEL[d.status]}</span></td>
+    <td class="num">${Math.round(d.duration_s)} s</td>
+    <td>${d.console ? `<button type="button" class="linkbtn" data-log="${d.console}" data-name="${esc(d.name)} · device console">Console</button>` : ""}</td></tr>`;
+}
+const filters = ORDER.filter(s => count(D, s)).map(s =>
+  `<button type="button" class="chipbtn" data-filter="${s}" aria-pressed="false">${LABEL[s]} ${count(D, s)}</button>`).join("");
+document.getElementById("tablePanel").innerHTML = `<div class="panel-head">
+    <span class="panel-title">Results by device type</span>
+    <span class="panel-sub">· ${plural(D.length, "device type", "device types")}, select a test to open its log</span>
+    <div class="tools"><input type="search" id="filter" placeholder="Filter device types" aria-label="Filter device types">
+      <button type="button" class="chipbtn" data-filter="ALL" aria-pressed="true">All</button>${filters}</div></div>
+  <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Device type</th><th>Tests</th><th class="num">Passed</th>
+    <th class="num">Failed</th><th class="num">Pass rate</th><th>Result</th><th class="num">Duration</th><th>Device log</th></tr></thead>
+    <tbody>${D.map(deviceRow).join("")}</tbody></table>
+  <div class="empty" id="empty" hidden>No device types match.</div></div>`;
+
+const rows = [...document.querySelectorAll("#tablePanel tbody tr")];
+const search = document.getElementById("filter");
+let wanted = "ALL";
+function applyFilter() {
+  const q = search.value.trim().toLowerCase();
+  let shown = 0;
+  rows.forEach(row => {
+    const ok = (wanted === "ALL" || row.dataset.status === wanted) && row.dataset.name.includes(q);
+    row.hidden = !ok;
+    if (ok) shown++;
+  });
+  document.getElementById("empty").hidden = shown > 0;
+}
+search.addEventListener("input", applyFilter);
+document.querySelectorAll("[data-filter]").forEach(b => b.addEventListener("click", () => {
+  wanted = b.dataset.filter;
+  document.querySelectorAll("[data-filter]").forEach(o => o.setAttribute("aria-pressed", o === b));
+  applyFilter();
+}));
+
+/* log viewer: logs are embedded gzip compressed and inflated on demand */
+const dialog = document.getElementById("viewer"), pre = document.getElementById("log");
+const find = document.getElementById("logFind"), only = document.getElementById("logOnly");
+let lines = [], logName = "";
+async function inflate(b64) {
+  const bytes = Uint8Array.from(atob(b64), c => c.charCodeAt(0));
+  const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"));
+  return await new Response(stream).text();
+}
+function renderLog() {
+  const needle = find.value.toLowerCase(), onlyHits = only.getAttribute("aria-pressed") === "true";
+  const frag = document.createDocumentFragment();
+  let hits = 0, first = null;
+  for (const line of lines) {
+    const hit = needle && line.toLowerCase().includes(needle);
+    if (hit) hits++;
+    if (onlyHits && needle && !hit) continue;
+    const div = document.createElement("div");
+    div.textContent = line || " ";
+    if (hit) { div.className = "hit"; first = first || div; }
+    else if (/\b(ERROR|FAIL|FAILED|abort\(\)|Guru Meditation|Backtrace)\b|^E \(\d+\)/.test(line)) div.className = "err";
+    frag.appendChild(div);
+  }
+  pre.replaceChildren(frag);
+  document.getElementById("logCount").textContent = needle ? plural(hits, "match", "matches") : plural(lines.length, "line", "lines");
+  if (first) first.scrollIntoView({ block: "center" });
+}
+/* A script logs several tests: goto is the test to scroll to. */
+async function openLog(id, name, goto) {
+  const node = document.getElementById(id);
+  if (!node) return;
+  logName = name;
+  document.getElementById("logTitle").textContent = name;
+  pre.textContent = "Loading…";
+  dialog.showModal();
+  try { lines = (await inflate(node.textContent.trim())).split("\n"); }
+  catch (e) { lines = ["Could not open this log in this browser: " + e]; }
+  find.value = "";
+  renderLog();
+  if (goto) {
+    const at = lines.findIndex(line => line.includes(`[Test] ${goto}`));
+    if (at >= 0 && pre.children[at]) pre.children[at].scrollIntoView({ block: "start" });
+  }
+}
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-log]");
+  if (b) openLog(b.dataset.log, b.dataset.name, b.dataset.goto);
+});
+find.addEventListener("input", renderLog);
+only.addEventListener("click", () => { only.setAttribute("aria-pressed", only.getAttribute("aria-pressed") !== "true"); renderLog(); });
+document.getElementById("logWrap").addEventListener("click", e => {
+  const on = e.currentTarget.getAttribute("aria-pressed") !== "true";
+  e.currentTarget.setAttribute("aria-pressed", on);
+  pre.classList.toggle("wrapped", on);
+});
+document.getElementById("logSave").addEventListener("click", () => {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([lines.join("\n")], { type: "text/plain" }));
+  a.download = logName.replace(/[^\w.-]+/g, "_") + ".log";
+  a.click();
+  URL.revokeObjectURL(a.href);
+});
+document.getElementById("logClose").addEventListener("click", () => dialog.close());
+
+/* theme: follow the system setting until the button is used */
+const root = document.documentElement;
+if (window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches) root.dataset.theme = "dark";
+document.getElementById("themeBtn").addEventListener("click", () => {
+  root.dataset.theme = root.dataset.theme === "dark" ? "light" : "dark";
+});
+</script>
+</body>
+</html>
