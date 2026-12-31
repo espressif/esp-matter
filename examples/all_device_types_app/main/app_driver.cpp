@@ -128,32 +128,32 @@ static esp_err_t app_driver_fan_set_airflow_direction(fan_driver_handle_t handle
 
 static esp_err_t app_driver_fan_set_mode(fan_driver_handle_t handle, esp_matter_attr_val_t *val)
 {
-    ESP_LOGE(TAG, "don't support");
-    return ESP_ERR_NOT_SUPPORTED;
+    ESP_LOGW(TAG, "No fan driver on this chip");
+    return ESP_OK;
 }
 
 static esp_err_t app_driver_fan_set_percent(fan_driver_handle_t handle, esp_matter_attr_val_t *val)
 {
-    ESP_LOGE(TAG, "don't support");
-    return ESP_ERR_NOT_SUPPORTED;
+    ESP_LOGW(TAG, "No fan driver on this chip");
+    return ESP_OK;
 }
 
 static esp_err_t app_driver_fan_set_rock(fan_driver_handle_t handle, esp_matter_attr_val_t *val)
 {
-    ESP_LOGE(TAG, "don't support");
-    return ESP_ERR_NOT_SUPPORTED;
+    ESP_LOGW(TAG, "No fan driver on this chip");
+    return ESP_OK;
 }
 
 static esp_err_t app_driver_fan_set_wind(fan_driver_handle_t handle, esp_matter_attr_val_t *val)
 {
-    ESP_LOGE(TAG, "don't support");
-    return ESP_ERR_NOT_SUPPORTED;
+    ESP_LOGW(TAG, "No fan driver on this chip");
+    return ESP_OK;
 }
 
 static esp_err_t app_driver_fan_set_airflow_direction(fan_driver_handle_t handle, esp_matter_attr_val_t *val)
 {
-    ESP_LOGE(TAG, "don't support");
-    return ESP_ERR_NOT_SUPPORTED;
+    ESP_LOGW(TAG, "No fan driver on this chip");
+    return ESP_OK;
 }
 #endif
 

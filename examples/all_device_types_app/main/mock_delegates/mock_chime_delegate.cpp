@@ -15,20 +15,31 @@ namespace app {
 namespace Clusters {
 namespace Chime {
 
+namespace {
+struct ChimeSound {
+    uint8_t id;
+    CharSpan name;
+};
+
+const ChimeSound kChimes[] = {
+    { 0, "Ding Dong"_span },
+    { 1, "Ring Ring"_span },
+};
+} // namespace
+
 MockChimeDelegate::~MockChimeDelegate() = default;
 
 CHIP_ERROR MockChimeDelegate::GetChimeSoundByIndex(uint8_t chimeIndex, uint8_t  &chimeID, MutableCharSpan  &name)
 {
-    // Implement your own logic here.
-    ESP_LOGE(LOG_TAG, "%s is not implemented", __func__);
-    return CHIP_ERROR_PROVIDER_LIST_EXHAUSTED;
+    ReturnErrorOnFailure(GetChimeIDByIndex(chimeIndex, chimeID));
+    return CopyCharSpanToMutableCharSpan(kChimes[chimeIndex].name, name);
 }
 
 CHIP_ERROR MockChimeDelegate::GetChimeIDByIndex(uint8_t chimeIndex, uint8_t  &chimeID)
 {
-    // Implement your own logic here.
-    ESP_LOGE(LOG_TAG, "%s is not implemented", __func__);
-    return CHIP_ERROR_PROVIDER_LIST_EXHAUSTED;
+    VerifyOrReturnError(chimeIndex < MATTER_ARRAY_SIZE(kChimes), CHIP_ERROR_PROVIDER_LIST_EXHAUSTED);
+    chimeID = kChimes[chimeIndex].id;
+    return CHIP_NO_ERROR;
 }
 
 Protocols::InteractionModel::Status MockChimeDelegate::PlayChimeSound(uint8_t chimeID)

@@ -815,7 +815,7 @@ int create(uint8_t device_type_index)
     case ESP_MATTER_SOIL_SENSOR: {
         esp_matter::endpoint::soil_sensor::config_t soil_sensor_config;
         endpoint = esp_matter::endpoint::soil_sensor::create(node, &soil_sensor_config, ENDPOINT_FLAG_DESTROYABLE, NULL);
-        const Globals::Structs::MeasurementAccuracyRangeStruct::Type accuracyRange = {
+        static const Globals::Structs::MeasurementAccuracyRangeStruct::Type accuracyRange = {
             .rangeMin = 0,
             .rangeMax = 100,
             .percentMax = MakeOptional<chip::Percent100ths>(10),
