@@ -14,7 +14,7 @@
 
 // Internal to the thermostat provider integration: shared between integration.cpp (default
 // store-backed delegates, basic feature combinations) and integration_advanced.cpp (presets /
-// matter-schedules combinations, linked only into applications that call
+// matter-schedules / thermostat-sensors combinations, linked only into applications that call
 // Thermostat::SetDelegates).
 
 #pragma once
@@ -570,7 +570,7 @@ struct ThermostatEndpoint {
 
 /** Build a ThermostatCluster for `entry`, selecting the heating/cooling/auto setpoint delegates
  *  from the feature map (the cluster lists setpoint attributes by delegate type, not by the runtime
- *  feature map), and appending `tail` (hold, occupancy, presets, schedules as applicable). AutoMode
+ *  feature map), and appending `tail` (hold, occupancy, presets, schedules, sensors as applicable). AutoMode
  *  conformance requires Heating & Cooling, and ThermostatCluster static_asserts heating||cooling. */
 template <typename... Tail>
 std::unique_ptr<ClusterHolder> MakeWithSetpoints(const BuildContext &ctx, ThermostatEndpoint &entry, Tail &... tail)
@@ -591,7 +591,7 @@ std::unique_ptr<ClusterHolder> MakeWithSetpoints(const BuildContext &ctx, Thermo
 /** Access the per-endpoint integration state (creates the entry on first use). */
 ThermostatEndpoint &GetEndpoint(chip::EndpointId endpointId);
 
-/** Builder for the presets / matter-schedules feature combinations; installed by
+/** Builder for the presets / matter-schedules / thermostat-sensors feature combinations; installed by
  *  Thermostat::SetDelegates (integration_advanced.cpp) so those template instantiations are
  *  only linked into applications that use them. */
 using AdvancedBuilderFn = std::unique_ptr<ClusterHolder> (*)(const BuildContext &ctx, ThermostatEndpoint &entry);

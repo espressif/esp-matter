@@ -1,3 +1,14 @@
+# 29-December-2026
+
+## Thermostat cluster: Thermostat Sensors feature
+
+- **Added** support for the Thermostat Sensors (`SENSORS`) feature. It requires an application
+  delegate, like presets and matter schedules: set `EndpointDelegates::sensors` and call
+  `chip::app::Clusters::Thermostat::SetDelegates(endpoint_id, delegates)` before
+  `esp_matter::start()`. An endpoint that enables the feature without the delegate logs an error and
+  its Thermostat cluster is not registered.
+- **Added (legacy DM)** `thermostat::feature::thermostat_sensors`, matching the generated data model.
+
 # 27-November-2026
 
 ## connectedhomeip submodule bump to v1.7 (94e4d2a3e)

@@ -1453,6 +1453,9 @@ cluster_t *create(endpoint_t *endpoint, config_t *config, uint8_t flags)
         if (has(feature::thermostat_suggestions::get_id())) {
             feature::thermostat_suggestions::add(cluster, &(config->features.thermostat_suggestions));
         }
+        if (has(feature::thermostat_sensors::get_id())) {
+            feature::thermostat_sensors::add(cluster, &(config->features.thermostat_sensors));
+        }
 
         // matter_schedule_configuration and presets contains the attributes with T i.e. atomic quality
         // hence, we need to create the atomic request and response commands

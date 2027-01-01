@@ -572,6 +572,11 @@ attribute_t *create_max_thermostat_suggestions(cluster_t *cluster, uint8_t value
 attribute_t *create_thermostat_suggestions(cluster_t *cluster, uint8_t * value, uint16_t length, uint16_t count);
 attribute_t *create_current_thermostat_suggestion(cluster_t *cluster, uint8_t * value, uint16_t length, uint16_t count);
 attribute_t *create_thermostat_suggestion_not_following_reason(cluster_t *cluster, nullable<uint16_t> value);
+attribute_t *create_sensors(cluster_t *cluster, uint8_t * value, uint16_t length, uint16_t count);
+attribute_t *create_available_sensor_handles(cluster_t *cluster, uint8_t * value, uint16_t length, uint16_t count);
+attribute_t *create_enabled_sensor_handles(cluster_t *cluster, uint8_t * value, uint16_t length, uint16_t count);
+attribute_t *create_number_of_sensor_schedule_transitions(cluster_t *cluster, uint8_t value);
+attribute_t *create_sensor_schedule(cluster_t *cluster, uint8_t * value, uint16_t length, uint16_t count);
 } /* attribute */
 } /* thermostat */
 

@@ -610,6 +610,17 @@ uint32_t get_id();
 esp_err_t add(cluster_t *cluster, config_t *config);
 } /* thermostat_suggestions */
 
+namespace thermostat_sensors {
+
+typedef struct config {
+    uint8_t number_of_sensor_schedule_transitions;
+    config() : number_of_sensor_schedule_transitions(0) {}
+} config_t;
+
+uint32_t get_id();
+esp_err_t add(cluster_t *cluster, config_t *config);
+} /* thermostat_sensors */
+
 } /* feature */
 } /* thermostat */
 

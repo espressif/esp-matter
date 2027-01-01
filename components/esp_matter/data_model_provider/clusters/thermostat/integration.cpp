@@ -36,7 +36,7 @@ namespace {
 // fetch the stored value (presence in the store decides attribute support), writes go through
 // set_val_internal so NONVOLATILE values persist to NVS and application attribute callbacks
 // keep firing. Features whose state and semantics the application owns (presets, matter
-// schedules) use application delegates registered via Thermostat::SetDelegates.
+// schedules, thermostat sensors) use application delegates registered via Thermostat::SetDelegates.
 
 // The set of features a ThermostatCluster instance exposes is a compile-time property of the
 // template (each enabled feature's attributes are published by template inclusion, not gated
@@ -48,11 +48,11 @@ std::unordered_map<EndpointId, esp_matter::thermostat_integration::ThermostatEnd
 
 std::unique_ptr<ClusterHolder> BuildCluster(const BuildContext &ctx, ThermostatEndpoint &entry)
 {
-    if (ctx.features.HasAny(Feature::kPresets, Feature::kMatterScheduleConfiguration)) {
-        // The presets / matter-schedules combinations live in integration_advanced.cpp and are
+    if (ctx.features.HasAny(Feature::kPresets, Feature::kMatterScheduleConfiguration, Feature::kThermostatSensors)) {
+        // The presets / matter-schedules / thermostat-sensors combinations live in integration_advanced.cpp and are
         // linked in by the Thermostat::SetDelegates call that provides their delegates.
         VerifyOrReturnValue(gAdvancedBuilder != nullptr, nullptr,
-                            ChipLogError(AppServer, "Thermostat: presets/schedules need delegates registered via "
+                            ChipLogError(AppServer, "Thermostat: presets/schedules/sensors need delegates registered via "
                                          "Thermostat::SetDelegates; endpoint %u not registered", ctx.endpointId));
         return gAdvancedBuilder(ctx, entry);
     }
@@ -73,6 +73,7 @@ bool ValidateFeatureSupport(EndpointId endpointId, const BitFlags<Thermostat::Fe
     } axes[] = {
         { Feature::kPresets, app.presets, "presets" },
         { Feature::kMatterScheduleConfiguration, app.schedules, "matter schedules" },
+        { Feature::kThermostatSensors, app.sensors, "thermostat sensors" },
     };
     for (const auto &axis : axes) {
         if (!features.Has(axis.feature)) {
@@ -84,8 +85,8 @@ bool ValidateFeatureSupport(EndpointId endpointId, const BitFlags<Thermostat::Fe
             return false;
         }
     }
-    if (features.HasAny(Feature::kThermostatSuggestions, Feature::kThermostatSensors)) {
-        ChipLogError(AppServer, "Thermostat: suggestions/sensors features are not supported yet; endpoint %u not registered",
+    if (features.Has(Feature::kThermostatSuggestions)) {
+        ChipLogError(AppServer, "Thermostat: suggestions feature is not supported yet; endpoint %u not registered",
                      endpointId);
         return false;
     }

@@ -164,3 +164,10 @@ def test_groupcast_listener(dut: Dut) -> None:
 @pytest.mark.esp32c3
 def test_managed_internally(dut: Dut) -> None:
     run_group(dut, "managed_internally")
+
+
+@pytest.mark.host_test
+@pytest.mark.emu
+@pytest.mark.esp32c3
+def test_thermostat_sensors(dut: Dut) -> None:
+    run_group(dut, "thermostat_sensors")
