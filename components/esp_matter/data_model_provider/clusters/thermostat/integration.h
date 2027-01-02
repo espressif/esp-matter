@@ -32,7 +32,9 @@ struct EndpointDelegates {
     ThermostatPresets::Delegate *presets = nullptr;
     /** Required when the matter-schedules feature is enabled. */
     ThermostatSchedules::Delegate *schedules = nullptr;
-    /** Required when the thermostat-suggestions feature is enabled, which also requires presets. */
+    /** Required when the thermostat-suggestions feature is enabled, which also requires presets.
+     *  AddThermostatSuggestion fails with INVALID_IN_STATE until the real time clock is set, and always
+     *  without CONFIG_ENABLE_SNTP_TIME_SYNC. */
     ThermostatSuggestions::Delegate *suggestions = nullptr;
 };
 

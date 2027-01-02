@@ -14,12 +14,15 @@
 #include <nvs_flash.h>
 
 #include <app/data-model-provider/tests/ReadTesting.h>
+#include <app/server-cluster/testing/MockCommandHandler.h>
 #include <data_model_provider/clusters/thermostat/integration.h>
 #include <data_model_provider/esp_matter_data_model_provider.h>
 #include <lib/core/TLV.h>
 #include <lib/support/ReadOnlyBuffer.h>
+#include <system/RAIIMockClock.h>
 
 #include <memory>
+#include <optional>
 #include <vector>
 
 #include "common.h"
@@ -31,9 +34,10 @@ namespace {
 
 constexpr uint8_t k_handle[] = { 0x01 };
 constexpr uint8_t k_suggestion_id = 42;
-constexpr uint8_t k_max_suggestions = 3;
+constexpr uint8_t k_max_suggestions = 1;
+constexpr uint64_t k_unix_time_s = 1700000000;
 
-// No presets: only what the cluster needs to serve the suggestions.
+// One preset, which the suggestions refer to.
 class PresetsDelegate : public Thermostat::ThermostatPresets::Delegate {
 public:
     CHIP_ERROR GetPresetTypeAtIndex(size_t, Thermostat::Structs::PresetTypeStruct::Type &) override
@@ -42,11 +46,13 @@ public:
     }
     uint8_t GetNumberOfPresets() override
     {
-        return 0;
+        return 1;
     }
-    CHIP_ERROR GetPresetAtIndex(size_t, Thermostat::PresetStructWithOwnedMembers &) override
+    CHIP_ERROR GetPresetAtIndex(size_t index, Thermostat::PresetStructWithOwnedMembers &preset) override
     {
-        return CHIP_ERROR_PROVIDER_LIST_EXHAUSTED;
+        VerifyOrReturnError(index == 0, CHIP_ERROR_PROVIDER_LIST_EXHAUSTED);
+        preset.SetPresetScenario(Thermostat::PresetScenarioEnum::kOccupied);
+        return preset.SetPresetHandle(chip::app::DataModel::MakeNullable(chip::ByteSpan(k_handle)));
     }
     CHIP_ERROR GetPendingPresetAtIndex(size_t, Thermostat::PresetStructWithOwnedMembers &) override
     {
@@ -73,7 +79,7 @@ public:
     }
 };
 
-// One suggestion, which is the current one until it is removed.
+// Stores one suggestion, which is the current one until it is removed.
 class SuggestionsDelegate : public Thermostat::ThermostatSuggestions::Delegate {
 public:
     uint8_t GetMaxThermostatSuggestions() override
@@ -82,22 +88,21 @@ public:
     }
     uint8_t GetNumberOfThermostatSuggestions() override
     {
-        return m_present ? 1 : 0;
+        return m_suggestion.has_value() ? 1 : 0;
     }
     CHIP_ERROR GetThermostatSuggestionAtIndex(
         size_t index, Thermostat::ThermostatSuggestionStructWithOwnedMembers &suggestion) override
     {
-        VerifyOrReturnError(m_present && index == 0, CHIP_ERROR_PROVIDER_LIST_EXHAUSTED);
-        suggestion.SetUniqueID(k_suggestion_id);
-        return suggestion.SetPresetHandle(chip::ByteSpan(k_handle));
+        VerifyOrReturnError(m_suggestion.has_value() && index == 0, CHIP_ERROR_PROVIDER_LIST_EXHAUSTED);
+        suggestion = *m_suggestion;
+        return CHIP_NO_ERROR;
     }
     void GetCurrentThermostatSuggestion(
         chip::app::DataModel::Nullable<Thermostat::ThermostatSuggestionStructWithOwnedMembers> &current) override
     {
         current.SetNull();
-        Thermostat::ThermostatSuggestionStructWithOwnedMembers suggestion;
-        if (GetThermostatSuggestionAtIndex(0, suggestion) == CHIP_NO_ERROR) {
-            current.SetNonNull(suggestion);
+        if (m_suggestion.has_value()) {
+            current.SetNonNull(*m_suggestion);
         }
     }
     chip::app::DataModel::Nullable<Thermostat::ThermostatSuggestionNotFollowingReasonBitmap>
@@ -105,19 +110,22 @@ public:
     {
         return chip::app::DataModel::NullNullable;
     }
-    CHIP_ERROR GetUniqueID(uint8_t &) override
+    CHIP_ERROR GetUniqueID(uint8_t &unique_id) override
     {
-        return CHIP_ERROR_PROVIDER_LIST_EXHAUSTED;
+        unique_id = k_suggestion_id;
+        return CHIP_NO_ERROR;
     }
     CHIP_ERROR AppendToThermostatSuggestionsList(
-        const Thermostat::Structs::ThermostatSuggestionStruct::Type &) override
+        const Thermostat::Structs::ThermostatSuggestionStruct::Type &suggestion) override
     {
-        return CHIP_ERROR_NOT_IMPLEMENTED;
+        VerifyOrReturnError(!m_suggestion.has_value(), CHIP_ERROR_NO_MEMORY);
+        m_suggestion.emplace(suggestion);
+        return CHIP_NO_ERROR;
     }
     CHIP_ERROR RemoveFromThermostatSuggestionsList(size_t index) override
     {
-        VerifyOrReturnError(m_present && index == 0, CHIP_ERROR_NOT_FOUND);
-        m_present = false;
+        VerifyOrReturnError(m_suggestion.has_value() && index == 0, CHIP_ERROR_NOT_FOUND);
+        m_suggestion.reset();
         return CHIP_NO_ERROR;
     }
     CHIP_ERROR ReEvaluateCurrentSuggestion() override
@@ -126,7 +134,7 @@ public:
     }
 
 private:
-    bool m_present = true;
+    std::optional<Thermostat::ThermostatSuggestionStructWithOwnedMembers> m_suggestion;
 };
 
 uint16_t create_thermostat_endpoint(node_t *node)
@@ -173,16 +181,16 @@ void check_suggestion_count(uint16_t endpoint_id, size_t expected)
     });
 }
 
-// Invokes RemoveThermostatSuggestion on the registered server. The command has no response payload, so the
-// cluster does not use the command handler.
-chip::Protocols::InteractionModel::Status remove_suggestion(uint16_t endpoint_id, uint8_t unique_id)
+// Invokes the command on the registered server, with the clock set to `unix_time_s` (0: not synchronized).
+// Returns no status when the cluster added a response to `handler`.
+template <typename Command>
+std::optional<chip::Protocols::InteractionModel::Status> invoke(uint16_t endpoint_id, const Command &command,
+                                                                chip::Testing::MockCommandHandler &handler,
+                                                                uint64_t unix_time_s = k_unix_time_s)
 {
-    namespace Command = Thermostat::Commands::RemoveThermostatSuggestion;
-    uint8_t buffer[32];
+    uint8_t buffer[64];
     chip::TLV::TLVWriter writer;
     writer.Init(buffer);
-    Command::Type command;
-    command.uniqueID = unique_id;
     TEST_ASSERT_TRUE(chip::app::DataModel::Encode(writer, chip::TLV::AnonymousTag(), command) == CHIP_NO_ERROR);
     TEST_ASSERT_TRUE(writer.Finalize() == CHIP_NO_ERROR);
     chip::TLV::TLVReader reader;
@@ -191,11 +199,18 @@ chip::Protocols::InteractionModel::Status remove_suggestion(uint16_t endpoint_id
 
     const chip::Access::SubjectDescriptor subject;
     const chip::app::DataModel::InvokeRequest request(
-        chip::app::ConcreteCommandPath(endpoint_id, Thermostat::Id, Command::Id), subject);
-    // The cluster reports the changed attributes, which requires the stack lock.
+        chip::app::ConcreteCommandPath(endpoint_id, Thermostat::Id, Command::GetCommandId()), subject);
+    // The cluster reports the changed attributes, which requires the stack lock. The lock also keeps the
+    // Matter task from using the mock clock.
     esp_matter::lock::ScopedChipStackLock lock(portMAX_DELAY);
-    auto status = Thermostat::FindClusterOnEndpoint(endpoint_id)->InvokeCommand(request, reader, nullptr);
-    TEST_ASSERT_TRUE(status.has_value());
+    chip::System::Clock::Internal::RAIIMockClock clock;
+    if (unix_time_s != 0) {
+        TEST_ASSERT_TRUE(clock.SetClock_RealTime(chip::System::Clock::Seconds64(unix_time_s)) == CHIP_NO_ERROR);
+    }
+    auto status = Thermostat::FindClusterOnEndpoint(endpoint_id)->InvokeCommand(request, reader, &handler);
+    if (!status.has_value()) {
+        return std::nullopt;
+    }
     return status->GetStatusCode().GetStatus();
 }
 
@@ -269,22 +284,54 @@ TEST_CASE("thermostat suggestions feature is served by the application delegate"
     TEST_ASSERT_TRUE(add_listed);
     TEST_ASSERT_TRUE(remove_listed);
 
+    // AddThermostatSuggestion needs a synchronized clock and an existing preset.
+    chip::Testing::MockCommandHandler handler;
+    Commands::AddThermostatSuggestion::Type add;
+    add.presetHandle = chip::ByteSpan(k_handle);
+    add.effectiveTime.SetNull();
+    add.expirationInMinutes = 60;
+    TEST_ASSERT_TRUE(invoke(with_delegate, add, handler, 0) == Status::InvalidInState);
+    constexpr uint8_t k_unknown_handle[] = { 0x02 };
+    add.presetHandle = chip::ByteSpan(k_unknown_handle);
+    TEST_ASSERT_TRUE(invoke(with_delegate, add, handler) == Status::NotFound);
+    check_suggestion_count(with_delegate, 0);
+    TEST_ASSERT_FALSE(handler.HasResponse());
+
+    // The suggestion is stored by the delegate, and the response has the id that the delegate chose.
+    add.presetHandle = chip::ByteSpan(k_handle);
+    TEST_ASSERT_FALSE(invoke(with_delegate, add, handler).has_value());
+    TEST_ASSERT_EQUAL(1, handler.GetResponseCount());
+    TEST_ASSERT_EQUAL(Commands::AddThermostatSuggestionResponse::Id, handler.GetResponseCommandId());
+    Commands::AddThermostatSuggestionResponse::DecodableType response;
+    TEST_ASSERT_TRUE(handler.DecodeResponse(response) == CHIP_NO_ERROR);
+    TEST_ASSERT_EQUAL_UINT8(k_suggestion_id, response.uniqueID);
+
     // Reads reach the delegate.
+    uint32_t now = 0;
+    TEST_ASSERT_TRUE(chip::UnixEpochToChipEpochTime(static_cast<uint32_t>(k_unix_time_s), now));
     read_attribute<Attributes::MaxThermostatSuggestions::TypeInfo>(with_delegate, [](uint8_t max) {
         TEST_ASSERT_EQUAL_UINT8(k_max_suggestions, max);
     });
-    read_attribute<Attributes::CurrentThermostatSuggestion::TypeInfo>(with_delegate, [](const auto & current) {
+    read_attribute<Attributes::CurrentThermostatSuggestion::TypeInfo>(with_delegate, [now](const auto & current) {
         TEST_ASSERT_FALSE(current.IsNull());
         TEST_ASSERT_EQUAL_UINT8(k_suggestion_id, current.Value().uniqueID);
+        TEST_ASSERT_TRUE(current.Value().presetHandle.data_equal(chip::ByteSpan(k_handle)));
+        TEST_ASSERT_EQUAL_UINT32(now, current.Value().effectiveTime);
+        TEST_ASSERT_EQUAL_UINT32(now + 60 * 60, current.Value().expirationTime);
     });
     read_attribute<Attributes::ThermostatSuggestionNotFollowingReason::TypeInfo>(with_delegate, [](const auto & reason) {
         TEST_ASSERT_TRUE(reason.IsNull());
     });
     check_suggestion_count(with_delegate, 1);
 
-    // So do commands.
-    TEST_ASSERT_TRUE(remove_suggestion(with_delegate, k_suggestion_id + 1) == Status::NotFound);
+    // The list is full.
+    TEST_ASSERT_TRUE(invoke(with_delegate, add, handler) == Status::ResourceExhausted);
+
+    Commands::RemoveThermostatSuggestion::Type remove;
+    remove.uniqueID = k_suggestion_id + 1;
+    TEST_ASSERT_TRUE(invoke(with_delegate, remove, handler) == Status::NotFound);
     check_suggestion_count(with_delegate, 1);
-    TEST_ASSERT_TRUE(remove_suggestion(with_delegate, k_suggestion_id) == Status::Success);
+    remove.uniqueID = k_suggestion_id;
+    TEST_ASSERT_TRUE(invoke(with_delegate, remove, handler) == Status::Success);
     check_suggestion_count(with_delegate, 0);
 }

@@ -7,7 +7,8 @@
   `EndpointDelegates::suggestions`, and call
   `chip::app::Clusters::Thermostat::SetDelegates(endpoint_id, delegates)` before
   `esp_matter::start()`. An endpoint that enables the feature without the delegate logs an error and
-  its Thermostat cluster is not registered.
+  its Thermostat cluster is not registered. `AddThermostatSuggestion` needs the current time: enable
+  `CONFIG_ENABLE_SNTP_TIME_SYNC`, otherwise it always fails with `INVALID_IN_STATE`.
 
 # 27-November-2026
 
