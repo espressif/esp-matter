@@ -23,8 +23,7 @@ namespace chip::app::Clusters::Thermostat {
  * application owns. The esp-matter integration provides attribute-store-backed defaults for
  * the core cluster, heating/cooling/auto setpoints, setpoint-hold and occupancy; the delegates
  * below have no usable default and must be supplied by the application when the corresponding
- * feature is enabled on the endpoint. The thermostat-suggestions and thermostat-sensors
- * features are not supported yet.
+ * feature is enabled on the endpoint. The thermostat-sensors feature is not supported yet.
  */
 struct EndpointDelegates {
     /** Optional override for the core delegate (local temperature, system mode, ...). */
@@ -33,6 +32,10 @@ struct EndpointDelegates {
     ThermostatPresets::Delegate *presets = nullptr;
     /** Required when the matter-schedules feature is enabled. */
     ThermostatSchedules::Delegate *schedules = nullptr;
+    /** Required when the thermostat-suggestions feature is enabled, which also requires presets.
+     *  AddThermostatSuggestion fails with INVALID_IN_STATE until the real time clock is set, and always
+     *  without CONFIG_ENABLE_SNTP_TIME_SYNC. */
+    ThermostatSuggestions::Delegate *suggestions = nullptr;
 };
 
 /**

@@ -1,11 +1,10 @@
 set(srcs_list )
 
-# Matter start helpers come from components/esp_matter/test.
+# Matter start helpers and MockCommandHandler come from components/esp_matter/test.
 if (CONFIG_ESP_MATTER_OTA_PROVIDER_ENABLED AND CONFIG_ESP_MATTER_ENABLE_DATA_MODEL)
     list(APPEND srcs_list "ota_bdx_sender.cpp")
     list(APPEND srcs_list "ota_http_downloader.cpp")
     list(APPEND srcs_list "ota_provider_commands.cpp")
-    list(APPEND srcs_list "$ENV{ESP_MATTER_PATH}/connectedhomeip/connectedhomeip/src/app/server-cluster/testing/MockCommandHandler.cpp")
 endif()
 
 idf_component_register(SRCS ${srcs_list}
