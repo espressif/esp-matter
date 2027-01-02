@@ -1,3 +1,14 @@
+# 2-January-2027
+
+## Thermostat cluster: Thermostat Suggestions feature
+
+- **Added** support for the Thermostat Suggestions (`TSUGGEST`) feature. It requires the Presets
+  feature and an application delegate: set `EndpointDelegates::presets` and
+  `EndpointDelegates::suggestions`, and call
+  `chip::app::Clusters::Thermostat::SetDelegates(endpoint_id, delegates)` before
+  `esp_matter::start()`. An endpoint that enables the feature without the delegate logs an error and
+  its Thermostat cluster is not registered.
+
 # 27-November-2026
 
 ## connectedhomeip submodule bump to v1.7 (94e4d2a3e)

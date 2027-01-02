@@ -36,7 +36,7 @@ namespace {
 // fetch the stored value (presence in the store decides attribute support), writes go through
 // set_val_internal so NONVOLATILE values persist to NVS and application attribute callbacks
 // keep firing. Features whose state and semantics the application owns (presets, matter
-// schedules) use application delegates registered via Thermostat::SetDelegates.
+// schedules, thermostat suggestions) use application delegates registered via Thermostat::SetDelegates.
 
 // The set of features a ThermostatCluster instance exposes is a compile-time property of the
 // template (each enabled feature's attributes are published by template inclusion, not gated
@@ -49,8 +49,9 @@ std::unordered_map<EndpointId, esp_matter::thermostat_integration::ThermostatEnd
 std::unique_ptr<ClusterHolder> BuildCluster(const BuildContext &ctx, ThermostatEndpoint &entry)
 {
     if (ctx.features.HasAny(Feature::kPresets, Feature::kMatterScheduleConfiguration)) {
-        // The presets / matter-schedules combinations live in integration_advanced.cpp and are
-        // linked in by the Thermostat::SetDelegates call that provides their delegates.
+        // The presets / matter-schedules / thermostat-suggestions combinations live in
+        // integration_advanced.cpp and are linked in by the Thermostat::SetDelegates call that
+        // provides their delegates. Suggestions always come with presets (see ValidateFeatureSupport).
         VerifyOrReturnValue(gAdvancedBuilder != nullptr, nullptr,
                             ChipLogError(AppServer, "Thermostat: presets/schedules need delegates registered via "
                                          "Thermostat::SetDelegates; endpoint %u not registered", ctx.endpointId));
@@ -73,6 +74,7 @@ bool ValidateFeatureSupport(EndpointId endpointId, const BitFlags<Thermostat::Fe
     } axes[] = {
         { Feature::kPresets, app.presets, "presets" },
         { Feature::kMatterScheduleConfiguration, app.schedules, "matter schedules" },
+        { Feature::kThermostatSuggestions, app.suggestions, "thermostat suggestions" },
     };
     for (const auto &axis : axes) {
         if (!features.Has(axis.feature)) {
@@ -84,8 +86,13 @@ bool ValidateFeatureSupport(EndpointId endpointId, const BitFlags<Thermostat::Fe
             return false;
         }
     }
-    if (features.HasAny(Feature::kThermostatSuggestions, Feature::kThermostatSensors)) {
-        ChipLogError(AppServer, "Thermostat: suggestions/sensors features are not supported yet; endpoint %u not registered",
+    if (features.Has(Feature::kThermostatSuggestions) && !features.Has(Feature::kPresets)) {
+        ChipLogError(AppServer, "Thermostat: thermostat suggestions feature requires the presets feature; "
+                     "endpoint %u not registered", endpointId);
+        return false;
+    }
+    if (features.Has(Feature::kThermostatSensors)) {
+        ChipLogError(AppServer, "Thermostat: sensors feature is not supported yet; endpoint %u not registered",
                      endpointId);
         return false;
     }
